@@ -84,15 +84,26 @@ We are using a Weblate Instance provided by [Codeberg](https://codeberg.org/) fo
 ## Build
 
 Jellyflix is developed in Flutter a cross-platform framework. The programming language is Dart, which is quite easy to learn. <br>
-To build the project you need Flutter [installed](https://docs.flutter.dev/get-started/install) and at least one supported device/emulator to run the project on. <br>
-Then clone the repository and run the following commands.
+The project pins **Flutter 3.50.2 / Dart 3.14.2** in `.fvmrc`; the existing CI and release workflows use the same Flutter version. Use [FVM](https://fvm.app/) or install this exact Flutter SDK separately. <br>
+After cloning the repository, run:
 
-```
+```bash
 cd jellyflix
-flutter clean
-flutter pub get
-flutter run
+fvm install
+fvm flutter pub get
+fvm flutter run
 ```
+
+Without FVM, use the equivalent `flutter` commands with Flutter 3.50.2 on your PATH. To run the regression suite and regenerate Hive adapters:
+
+```bash
+fvm flutter test
+fvm dart run build_runner build --delete-conflicting-outputs
+```
+
+Deployment minimums are Android 7.0 / API 24, iOS 15, macOS 12, and Windows 10. Linux release builds currently target Ubuntu 24.04. Web remains a demo without playback. Android builds use Gradle 9.5.0, AGP 9.3.1, and Kotlin 2.4.20.
+
+Tentacle is pinned to the existing upstream Jellyfin **12.0** generation. It is not regenerated for 12.4 in this upgrade. The Media Kit fork remains pinned because its Full native library variants are needed for the existing player configuration. Signing and publication still use the existing release workflows.
 
 ## Linux
 

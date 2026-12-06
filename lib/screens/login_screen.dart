@@ -117,7 +117,7 @@ class LoginScreen extends HookConsumerWidget {
   }
 
   void loginToServer(
-      BuildContext context, final String serverAddress, String routeName) {
+      BuildContext context, String serverAddress, String routeName) {
     if (serverAddress.isNotEmpty) {
       context.pushNamed(routeName, pathParameters: {'server': serverAddress});
     }

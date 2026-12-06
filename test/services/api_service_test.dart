@@ -1,0 +1,320 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jellyflix/models/user.dart';
+import 'package:jellyflix/services/api_service.dart';
+import 'package:jellyflix/services/jfx_logger.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:tentacle/tentacle.dart' hide PackageInfo;
+
+class _NetworkTestBinding extends AutomatedTestWidgetsFlutterBinding {
+  @override
+  bool get overrideHttpClient => false;
+}
+
+class _QuietLogger extends JfxLogger {
+  @override
+  void info(String message) {}
+}
+
+class _Request {
+  _Request(this.method, this.uri, this.authorization, this.body);
+  final String method;
+  final Uri uri;
+  final String? authorization;
+  final dynamic body;
+}
+
+void main() {
+  _NetworkTestBinding();
+  const deviceChannel = MethodChannel('dev.fluttercommunity.plus/device_info');
+  late HttpServer server;
+  late ApiService api;
+  late String baseUrl;
+  final requests = <_Request>[];
+  late Object? Function(_Request) respond;
+  var statusCode = HttpStatus.ok;
+
+  final authentication = <String, dynamic>{
+    'User': {'Id': 'user-id', 'Name': 'Alice'},
+    'AccessToken': 'test-token',
+    'ServerId': 'server-id',
+  };
+  final playback = <String, dynamic>{
+    'PlaySessionId': 'session-id',
+    'MediaSources': [
+      {
+        'Id': 'source-id',
+        'Container': 'mkv',
+        'SupportsDirectStream': true,
+        'SupportsTranscoding': true,
+        'DefaultAudioStreamIndex': 1,
+        'DefaultSubtitleStreamIndex': -1,
+        'MediaStreams': [
+          {'Index': 0, 'Type': 'Video', 'Codec': 'h264'},
+          {'Index': 1, 'Type': 'Audio', 'Codec': 'aac'},
+        ],
+      },
+    ],
+  };
+
+  setUp(() async {
+    requests.clear();
+    statusCode = HttpStatus.ok;
+    respond = (_) => <String, dynamic>{'Items': []};
+    PackageInfo.setMockInitialValues(
+      appName: 'Jellyflix',
+      packageName: 'com.ambark.jellyflix',
+      version: '1.2.3',
+      buildNumber: '4',
+      buildSignature: '',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          deviceChannel,
+          (_) async => {
+            'computerName': 'test',
+            'hostName': 'test',
+            'arch': 'arm64',
+            'model': 'test-device',
+            'kernelVersion': 'test',
+            'osRelease': 'test',
+            'majorVersion': 15,
+            'minorVersion': 0,
+            'patchVersion': 0,
+            'activeCPUs': 1,
+            'memorySize': 1024,
+            'cpuFrequency': 1000,
+            'systemGUID': 'test-device-id',
+          },
+        );
+    // Only an ephemeral loopback fixture is contacted; no real server or account.
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    baseUrl = 'http://127.0.0.1:${server.port}/jellyfin';
+    server.listen((request) async {
+      final text = await utf8.decoder.bind(request).join();
+      final captured = _Request(
+        request.method,
+        request.uri,
+        request.headers.value(HttpHeaders.authorizationHeader),
+        text.isEmpty ? null : jsonDecode(text),
+      );
+      requests.add(captured);
+      final response = respond(captured);
+      request.response.statusCode = statusCode;
+      request.response.headers.contentType = ContentType.json;
+      if (response != null) request.response.write(jsonEncode(response));
+      await request.response.close();
+    });
+    api = ApiService(logger: _QuietLogger());
+    await api.registerAccessToken(
+      User(
+        id: 'user-id',
+        name: 'Alice',
+        serverAdress: baseUrl,
+        token: 'test-token',
+      ),
+    );
+  });
+
+  tearDown(() async {
+    await api.logout();
+    await server.close(force: true);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(deviceChannel, null);
+  });
+
+  test(
+    'password login keeps the base path and decodes the user and token',
+    () async {
+      respond = (_) => authentication;
+      final user = await api.login(baseUrl, 'Alice', 'password');
+      expect(user.id, 'user-id');
+      expect(user.token, 'test-token');
+      expect(requests.single.method, 'POST');
+      expect(requests.single.uri.path, '/jellyfin/Users/AuthenticateByName');
+      expect(requests.single.body, {'Username': 'Alice', 'Pw': 'password'});
+      expect(api.headers['Authorization'], contains('Version="1.2.3"'));
+      expect(api.headers['Authorization'], contains('Token="test-token"'));
+    },
+  );
+
+  test('rejected credentials remain an authentication error', () async {
+    statusCode = HttpStatus.unauthorized;
+    respond = (_) => {'error': 'Unauthorized'};
+    await expectLater(
+      api.login(baseUrl, 'Alice', 'wrong-password'),
+      throwsA(
+        isA<DioException>().having(
+          (error) => error.response?.statusCode,
+          'status code',
+          HttpStatus.unauthorized,
+        ),
+      ),
+    );
+  });
+
+  test(
+    'Quick Connect uses POST initiation and the authentication API',
+    () async {
+      respond = (request) {
+        switch (request.uri.path) {
+          case '/jellyfin/QuickConnect/Initiate':
+            return {
+              'Code': '123456',
+              'Secret': 'secret',
+              'Authenticated': false,
+            };
+          case '/jellyfin/QuickConnect/Connect':
+            return {
+              'Code': '123456',
+              'Secret': 'secret',
+              'Authenticated': true,
+            };
+          default:
+            return authentication;
+        }
+      };
+      String? code;
+      final user = await api.loginByQuickConnect(
+        baseUrl,
+        (value) => code = value,
+        CancelToken(),
+      );
+      expect(code, '123456');
+      expect(user!.token, 'test-token');
+      expect(requests.map((request) => request.method), [
+        'POST',
+        'GET',
+        'POST',
+      ]);
+      expect(
+        requests.last.uri.path,
+        '/jellyfin/Users/AuthenticateWithQuickConnect',
+      );
+      expect(requests.last.body, {'Secret': 'secret'});
+    },
+  );
+
+  test(
+    'library queries preserve authentication and enum query parameters',
+    () async {
+      respond = (_) => {
+        'Items': [
+          {'Id': 'item-id', 'Name': 'A movie', 'Type': 'Movie'},
+        ],
+      };
+      final items = await api.getContinueWatching();
+      expect(items.single.type, BaseItemKind.movie);
+      expect(requests.single.uri.path, '/jellyfin/UserItems/Resume');
+      expect(requests.single.uri.queryParameters['mediaTypes'], 'Video');
+      expect(requests.single.uri.queryParameters['userId'], 'user-id');
+      expect(requests.single.authorization, contains('Token="test-token"'));
+      await api.getFilterItems(
+        searchTerm: 'movie',
+        includeItemTypes: [BaseItemKind.movie],
+      );
+      expect(requests.last.uri.path, '/jellyfin/Items');
+      expect(requests.last.uri.queryParameters['includeItemTypes'], 'Movie');
+      expect(requests.last.uri.queryParameters['searchTerm'], 'movie');
+    },
+  );
+
+  test('Next Up uses the supported Show API parameters', () async {
+    respond = (_) => {
+      'Items': [
+        {'Id': 'episode-id', 'Type': 'Episode'},
+      ],
+    };
+    final items = await api.getNextUpEpisode(seriesId: 'series-id');
+    expect(items.single.id, 'episode-id');
+    expect(requests.single.uri.path, '/jellyfin/Shows/NextUp');
+    expect(requests.single.uri.queryParameters['seriesId'], 'series-id');
+    expect(
+      requests.single.uri.queryParameters,
+      isNot(contains('disableFirstEpisode')),
+    );
+    await api.getEpisodes('series-id');
+    expect(requests.last.uri.path, '/jellyfin/Shows/series-id/Episodes');
+  });
+
+  test(
+    'creating a watchlist keeps it private and owned by the current user',
+    () async {
+      respond = (request) => request.uri.path == '/jellyfin/Playlists'
+          ? {'Id': 'watchlist-id'}
+          : {'Items': []};
+      expect(await api.getWatchlistId(), 'watchlist-id');
+      final create = requests.last;
+      expect(create.method, 'POST');
+      expect(create.uri.path, '/jellyfin/Playlists');
+      expect(create.body, containsPair('IsPublic', false));
+      expect(create.body, containsPair('UserId', 'user-id'));
+      expect(create.body, containsPair('Name', 'watchlist'));
+    },
+  );
+
+  test(
+    'changing display preferences preserves other custom preferences',
+    () async {
+      respond = (_) => {
+        'Id': 'usersettings',
+        'CustomPrefs': {
+          'useEpisodeImagesInNextUpAndResume': 'true',
+          'unrelated': 'keep',
+        },
+      };
+      expect(await api.getUseEpisodeImagesInNextUpAndResume(), isTrue);
+      await api.setUseEpisodeImagesInNextUpAndResume(false);
+      final update = requests.last;
+      expect(update.method, 'POST');
+      expect(update.uri.path, '/jellyfin/DisplayPreferences/usersettings');
+      expect(update.uri.queryParameters['client'], 'emby');
+      expect(update.body['CustomPrefs'], {
+        'useEpisodeImagesInNextUpAndResume': 'false',
+        'unrelated': 'keep',
+      });
+    },
+  );
+
+  test(
+    'playback profiles and progress reports retain their JSON contracts',
+    () async {
+      respond = (_) => playback;
+      final response = await api.postPlaybackInfoRequest(
+        'item-id',
+        10000000,
+        1,
+        -1,
+        20000000,
+        false,
+      );
+      final request = requests.single;
+      expect(request.uri.path, '/jellyfin/Items/item-id/PlaybackInfo');
+      expect(request.body, containsPair('UserId', 'user-id'));
+      expect(request.body, containsPair('EnableDirectPlay', true));
+      expect(
+        request.body['DeviceProfile']['DirectPlayProfiles'].single['Type'],
+        'Video',
+      );
+      expect(
+        api.getStreamUrl(response.data!),
+        startsWith('$baseUrl/Videos/source-id/stream.mkv'),
+      );
+      respond = (_) => null;
+      await api.reportStartPlayback(20000000);
+      await api.reportPlaybackProgress(25000000);
+      await api.reportStopPlayback(30000000);
+      expect(requests.skip(1).map((request) => request.uri.path), [
+        '/jellyfin/Sessions/Playing',
+        '/jellyfin/Sessions/Playing/Progress',
+        '/jellyfin/Sessions/Playing/Stopped',
+      ]);
+      expect(requests.last.body, containsPair('PlaySessionId', 'session-id'));
+      expect(requests.last.body, containsPair('PositionTicks', 30000000));
+    },
+  );
+}

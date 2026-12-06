@@ -53,7 +53,7 @@ class ApiService {
       sendTimeout: const Duration(seconds: 5),
     )));
 
-    var response = await _jellyfinApi!.getUserApi().authenticateUserByName(
+    var response = await _jellyfinApi!.getAuthenticationApi().authenticateUserByName(
         authenticateUserByName: AuthenticateUserByName((b) => b
           ..username = username
           ..pw = pw),
@@ -103,7 +103,7 @@ class ApiService {
     )));
 
     var response = await _jellyfinApi!
-        .getQuickConnectApi()
+        .getAuthenticationApi()
         .initiateQuickConnect(headers: headers);
 
     if (response.statusCode != 200) {
@@ -120,13 +120,13 @@ class ApiService {
 
     while (!token.isCancelled) {
       var stateResponse = await _jellyfinApi
-          ?.getQuickConnectApi()
+          ?.getAuthenticationApi()
           .getQuickConnectState(
               secret: response.data!.secret!, cancelToken: token);
 
       if (stateResponse?.data?.authenticated == true) {
         var response =
-            await _jellyfinApi?.getUserApi().authenticateWithQuickConnect(
+            await _jellyfinApi?.getAuthenticationApi().authenticateWithQuickConnect(
                   quickConnectDto: QuickConnectDto(
                       (b) => b..secret = stateResponse!.data!.secret),
                   headers: headers,
@@ -178,7 +178,7 @@ class ApiService {
   }
 
   Future<BaseItemDto> getItemDetails(String id) async {
-    var response = await _jellyfinApi!.getUserLibraryApi().getItem(
+    var response = await _jellyfinApi!.getLibraryApi().getItem(
           userId: _user!.id!,
           itemId: id,
           headers: headers,
@@ -191,7 +191,7 @@ class ApiService {
   }
 
   Future<List<BaseItemDto>> getContinueWatching({String? parentId}) async {
-    var response = await _jellyfinApi!.getItemsApi().getResumeItems(
+    var response = await _jellyfinApi!.getLibraryApi().getResumeItems(
         userId: _user!.id!,
         parentId: parentId,
         headers: headers,
@@ -218,7 +218,7 @@ class ApiService {
     }
 
     for (var id in movieCollectionIds) {
-      var response = await _jellyfinApi!.getUserLibraryApi().getLatestMedia(
+      var response = await _jellyfinApi!.getLibraryApi().getLatestMedia(
           userId: _user!.id!,
           parentId: id,
           headers: headers,
@@ -233,7 +233,7 @@ class ApiService {
 
   Future<List<BaseItemDto>> getMediaFolders() async {
     var response = await _jellyfinApi!
-        .getUserViewsApi()
+        .getUserViewApi()
         .getUserViews(userId: _user!.id!, headers: headers);
     // keep only video folders
     var folders = response.data!.items!.where((element) {
@@ -245,7 +245,7 @@ class ApiService {
   }
 
   Future<List<BaseItemDto>> getEpisodes(String id) async {
-    var response = await _jellyfinApi!.getTvShowsApi().getEpisodes(
+    var response = await _jellyfinApi!.getShowApi().getEpisodes(
         userId: _user!.id!,
         seriesId: id,
         headers: headers,
@@ -270,7 +270,7 @@ class ApiService {
         ? null
         : BuiltList<String>.from(genreIds.map((e) => e.id!));
     try {
-      var response = await _jellyfinApi!.getItemsApi().getItems(
+      var response = await _jellyfinApi!.getLibraryApi().getItems(
             userId: _user!.id!,
             headers: headers,
             genreIds: ids,
@@ -312,7 +312,7 @@ class ApiService {
 
   Future<List<BaseItemDto>> getGenres(
       {List<BaseItemKind>? includeItemTypes}) async {
-    var response = await _jellyfinApi!.getGenresApi().getGenres(
+    var response = await _jellyfinApi!.getGenreApi().getGenres(
           userId: _user!.id!,
           headers: headers,
           includeItemTypes: (includeItemTypes ??
@@ -478,7 +478,7 @@ class ApiService {
   Future<int> authorizeQuickConnect(String secret) async {
     try {
       var response =
-          await _jellyfinApi!.getQuickConnectApi().authorizeQuickConnect(
+          await _jellyfinApi!.getAuthenticationApi().authorizeQuickConnect(
                 code: secret,
                 headers: headers,
               );
@@ -487,8 +487,8 @@ class ApiService {
       } else {
         return 400;
       }
-    } on DioException catch (_) {
-      return _.response!.statusCode ?? 400;
+    } on DioException catch (error) {
+      return error.response!.statusCode ?? 400;
     }
   }
 
@@ -581,7 +581,7 @@ class ApiService {
   }
 
   Future<void> reportStartPlayback(int positionTicks) async {
-    await _jellyfinApi!.getPlaystateApi().reportPlaybackStart(
+    await _jellyfinApi!.getSessionApi().reportPlaybackStart(
         headers: headers,
         playbackStartInfo: PlaybackStartInfo((b) => b
           ..itemId = playbackInfo!.mediaSources!.first.id!
@@ -598,7 +598,7 @@ class ApiService {
 
   Future<void> reportPlaybackProgress(int positionTicks,
       {int? audioStreamIndex, int? subtitleStreamIndex}) async {
-    await _jellyfinApi!.getPlaystateApi().reportPlaybackProgress(
+    await _jellyfinApi!.getSessionApi().reportPlaybackProgress(
         headers: headers,
         playbackProgressInfo: PlaybackProgressInfo((b) => b
           ..itemId = playbackInfo!.mediaSources!.first.id!
@@ -613,7 +613,7 @@ class ApiService {
 
   reportStopPlayback(int positionTicks,
       {String? itemId, String? playSessionId}) async {
-    await _jellyfinApi!.getPlaystateApi().reportPlaybackStopped(
+    await _jellyfinApi!.getSessionApi().reportPlaybackStopped(
         headers: headers,
         playbackStopInfo: PlaybackStopInfo((b) => b
           ..itemId = itemId ?? playbackInfo?.mediaSources?.first.id
@@ -625,13 +625,12 @@ class ApiService {
   Future<List<BaseItemDto>> getNextUpEpisode({String? seriesId}) async {
     try {
       Response<BaseItemDtoQueryResult> response = await _jellyfinApi!
-          .getTvShowsApi()
+          .getShowApi()
           .getNextUp(
               headers: headers,
               seriesId: seriesId,
               enableTotalRecordCount: false,
-              userId: _user!.id!,
-              disableFirstEpisode: true);
+              userId: _user!.id!);
       return response.data!.items!.toList();
     } catch (e) {
       return [];
@@ -675,7 +674,7 @@ class ApiService {
   }
 
   Future<List<BaseItemDto>> getPlaylistItems(String playlistId) async {
-    var response = await _jellyfinApi!.getPlaylistsApi().getPlaylistItems(
+    var response = await _jellyfinApi!.getPlaylistApi().getPlaylistItems(
           headers: headers,
           userId: _user!.id!,
           playlistId: playlistId,
@@ -685,7 +684,7 @@ class ApiService {
 
   Future<String> getWatchlistId() async {
     var views = await _jellyfinApi!
-        .getUserViewsApi()
+        .getUserViewApi()
         .getUserViews(userId: _user!.id!, headers: headers);
     // firstWhere views name == playlist
     Response<BaseItemDtoQueryResult>? playlist;
@@ -698,7 +697,7 @@ class ApiService {
         }
 
         // filter playlist by name
-        playlist = await _jellyfinApi!.getItemsApi().getItems(
+        playlist = await _jellyfinApi!.getLibraryApi().getItems(
               userId: _user!.id!,
               headers: headers,
               includeItemTypes: BuiltList<BaseItemKind>(
@@ -717,7 +716,7 @@ class ApiService {
       return playlist.data!.items!.first.id!;
     } else {
       // create watchlist playlist
-      var playlistResult = await _jellyfinApi!.getPlaylistsApi().createPlaylist(
+      var playlistResult = await _jellyfinApi!.getPlaylistApi().createPlaylist(
             headers: headers,
             createPlaylistDto: CreatePlaylistDto(
               (b) => b
@@ -742,7 +741,7 @@ class ApiService {
   Future<void> updateWatchlist(String itemId, bool add) async {
     String watchlistId = await getWatchlistId();
     if (add) {
-      await _jellyfinApi!.getPlaylistsApi().addItemToPlaylist(
+      await _jellyfinApi!.getPlaylistApi().addItemToPlaylist(
           headers: headers,
           userId: _user!.id!,
           playlistId: watchlistId,
@@ -754,7 +753,7 @@ class ApiService {
             return element.id! == itemId;
           }).playlistItemId ??
           "";
-      await _jellyfinApi!.getPlaylistsApi().removeItemFromPlaylist(
+      await _jellyfinApi!.getPlaylistApi().removeItemFromPlaylist(
             headers: headers,
             playlistId: watchlistId,
             entryIds: [playlistItemId].toBuiltList(),
@@ -775,7 +774,7 @@ class ApiService {
 
     List<RecommendationDto> recommendations = [];
     for (String folderId in movieCollectionIds) {
-      var response = await _jellyfinApi!.getMoviesApi().getMovieRecommendations(
+      var response = await _jellyfinApi!.getMovieApi().getMovieRecommendations(
             userId: _user!.id!,
             headers: headers,
             parentId: folderId,
@@ -810,10 +809,10 @@ class ApiService {
       {required String itemId, required bool played}) async {
     if (played) {
       await _jellyfinApi!
-          .getPlaystateApi()
+          .getUserDataApi()
           .markPlayedItem(userId: _user!.id!, itemId: itemId, headers: headers);
     } else {
-      await _jellyfinApi!.getPlaystateApi().markUnplayedItem(
+      await _jellyfinApi!.getUserDataApi().markUnplayedItem(
           userId: _user!.id!, itemId: itemId, headers: headers);
     }
   }
@@ -823,7 +822,7 @@ class ApiService {
   Future<bool> getUseEpisodeImagesInNextUpAndResume() async {
     try {
       final response =
-          await _jellyfinApi!.getDisplayPreferencesApi().getDisplayPreferences(
+          await _jellyfinApi!.getDisplayPreferenceApi().getDisplayPreferences(
                 displayPreferencesId: 'usersettings',
                 client: 'emby',
                 userId: _user!.id!,
@@ -845,7 +844,7 @@ class ApiService {
   /// are shown instead of the series poster in Continue Watching / Next Up.
   Future<void> setUseEpisodeImagesInNextUpAndResume(bool value) async {
     final response =
-        await _jellyfinApi!.getDisplayPreferencesApi().getDisplayPreferences(
+        await _jellyfinApi!.getDisplayPreferenceApi().getDisplayPreferences(
               displayPreferencesId: 'usersettings',
               client: 'emby',
               userId: _user!.id!,
@@ -855,7 +854,7 @@ class ApiService {
     final updated = prefs.rebuild((b) {
       b.customPrefs['useEpisodeImagesInNextUpAndResume'] = value.toString();
     });
-    await _jellyfinApi!.getDisplayPreferencesApi().updateDisplayPreferences(
+    await _jellyfinApi!.getDisplayPreferenceApi().updateDisplayPreferences(
           displayPreferencesId: 'usersettings',
           client: 'emby',
           displayPreferencesDto: updated,

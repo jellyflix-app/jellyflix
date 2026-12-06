@@ -7,27 +7,32 @@ publish_to: "none"
 version: 00.00.00+0
 
 environment:
-  sdk: ">=3.5.4 <4.0.0"
+  sdk: ">=3.14.2 <4.0.0"
+  flutter: ">=3.50.2"
 
 dependencies:
   flutter:
     sdk: flutter
+  # Existing upstream Jellyfin 12.0 generation; do not regenerate for 12.4.
   tentacle:
-    git: https://github.com/TentacleOrg/Tentacle.git
-  media_kit:
+    git:
+      url: https://github.com/TentacleOrg/Tentacle.git
+      ref: 60cbd67f27fe3261e240c700c7508dd2eaf56fea
+  # Keep the Full native libraries (including libass) supplied by our fork.
+  media_kit: &media_kit
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
+      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
       path: ./media_kit
-  media_kit_video:
+  media_kit_video: &media_kit_video
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
+      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
       path: ./media_kit_video
-  media_kit_libs_video:
+  media_kit_libs_video: &media_kit_libs_video
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
+      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
       path: ./libs/universal/media_kit_libs_video
   path_provider: ^2.1.1
   universal_platform: ^1.0.0+1
@@ -47,7 +52,7 @@ dependencies:
   flutter_blurhash: ^0.8.2
   flutter_downloader: ^1.11.6
   dio: ^5.4.0
-  device_info_plus: ^9.1.1
+  device_info_plus: ^10.1.2
   package_info_plus: ^8.1.0
   flutter_localizations:
     sdk: flutter
@@ -65,40 +70,28 @@ dependencies:
 
 dependency_overrides:
   flutter_secure_storage_web: ^2.0.0-beta.2
-  media_kit:
-    git:
-      url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
-      path: ./media_kit
-  media_kit_video:
-    git:
-      url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
-      path: ./media_kit_video
-  media_kit_libs_video:
-    git:
-      url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
-      path: ./libs/universal/media_kit_libs_video
+  media_kit: *media_kit
+  media_kit_video: *media_kit_video
+  media_kit_libs_video: *media_kit_libs_video
   media_kit_libs_ios_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
+      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
       path: ./libs/ios/media_kit_libs_ios_video
   media_kit_libs_macos_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
+      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
       path: ./libs/macos/media_kit_libs_macos_video
   media_kit_libs_windows_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
+      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
       path: ./libs/windows/media_kit_libs_windows_video
   media_kit_libs_android_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: main
+      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
       path: ./libs/android/media_kit_libs_android_video
 
 dev_dependencies:
@@ -126,7 +119,7 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/icon/icon.png"
-  min_sdk_android: 21 # android min sdk min:16, default 21
+  min_sdk_android: 24
   web:
     generate: true
     image_path: "assets/icon/app_icon.png"
