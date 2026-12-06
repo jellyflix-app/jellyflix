@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/models/auth_state.dart';
@@ -52,6 +52,7 @@ class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  caseSensitive: false,
                   path: ScreenPaths.home,
                   pageBuilder: (context, state) =>
                       buildPageWithDefaultTransition(
@@ -68,6 +69,7 @@ class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  caseSensitive: false,
                   path: ScreenPaths.search,
                   pageBuilder: (context, state) =>
                       buildPageWithDefaultTransition(
@@ -84,6 +86,7 @@ class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  caseSensitive: false,
                   path: ScreenPaths.downloads,
                   pageBuilder: (context, state) =>
                       buildPageWithDefaultTransition(
@@ -100,6 +103,7 @@ class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  caseSensitive: false,
                   name: ScreenPaths.library,
                   path: ScreenPaths.library,
                   pageBuilder: (context, state) =>
@@ -125,6 +129,7 @@ class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  caseSensitive: false,
                   path: ScreenPaths.profile,
                   pageBuilder: (context, state) =>
                       buildPageWithDefaultTransition(
@@ -140,6 +145,7 @@ class AppRouter {
             ),
           ]),
       GoRoute(
+        caseSensitive: false,
         path: ScreenPaths.login,
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
           context: context,
@@ -149,6 +155,7 @@ class AppRouter {
         ),
       ),
       GoRoute(
+        caseSensitive: false,
         path: '${ScreenPaths.login}/:server/${LoginRouteNames.password}',
         name: LoginRouteNames.password,
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
@@ -160,6 +167,7 @@ class AppRouter {
         ),
       ),
       GoRoute(
+        caseSensitive: false,
         path: '${ScreenPaths.login}/:server/${LoginRouteNames.quickConnect}',
         name: LoginRouteNames.quickConnect,
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
@@ -171,6 +179,7 @@ class AppRouter {
         ),
       ),
       GoRoute(
+          caseSensitive: false,
           path: ScreenPaths.loading,
           pageBuilder: (context, state) => buildPageWithDefaultTransition(
               context: context, state: state, child: const LoadingScreen())),
@@ -243,6 +252,7 @@ class AppRouter {
   List<GoRoute> buildSharedRoutes(String parentPath) {
     return [
       GoRoute(
+        caseSensitive: false,
         name: parentPath + ScreenPaths.detail,
         path: ScreenPaths.detail,
         pageBuilder: (context, state) => CupertinoPage(
@@ -253,6 +263,7 @@ class AppRouter {
         ),
       ),
       GoRoute(
+        caseSensitive: false,
         name: parentPath + ScreenPaths.player,
         path: ScreenPaths.player,
         pageBuilder: (context, state) => buildPageWithDefaultTransition(

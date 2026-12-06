@@ -1,0 +1,54 @@
+name: media_kit_video
+publish_to: none
+description: Native implementation for video playback in package:media_kit.
+homepage: https://github.com/media-kit/media-kit
+repository: https://github.com/media-kit/media-kit
+version: 2.0.1
+topics:
+  - video
+  - video-player
+  - audio
+  - audio-player
+  - cross-platform
+
+environment:
+  sdk: ">=3.14.2 <4.0.0"
+  flutter: ">=3.50.2"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
+
+  media_kit: ^1.2.3
+
+  synchronized: ^3.1.0
+  wakelock_plus: ^1.1.6
+  universal_platform: ^1.0.0+1
+  plugin_platform_interface: ^2.0.2
+  web: ^1.1.0
+
+  # Brightness and volume control dependencies
+  screen_brightness_android: ^2.0.0
+  screen_brightness_platform_interface: ^2.0.0
+  volume_controller: ^3.0.2
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+
+flutter:
+  plugin:
+    platforms:
+      windows:
+        pluginClass: MediaKitVideoPluginCApi
+      linux:
+        pluginClass: MediaKitVideoPlugin
+      macos:
+        pluginClass: MediaKitVideoPlugin
+      ios:
+        pluginClass: MediaKitVideoPlugin
+      android:
+        package: com.alexmercerind.media_kit_video
+        pluginClass: MediaKitVideoPlugin
+      web:

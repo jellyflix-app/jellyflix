@@ -4,9 +4,11 @@ import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:universal_io/io.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:jellyflix/providers/router_provider.dart';
 import 'package:jellyflix/providers/scaffold_key.dart';
@@ -50,6 +52,12 @@ class MyApp extends ConsumerWidget {
         // localization
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => SkeletonizerConfig(
+          data: SkeletonizerConfigData(
+            brightness: Theme.of(context).brightness,
+          ),
+          child: child!,
+        ),
         // routing
         routeInformationParser: appRouter.routeInformationParser,
         routerDelegate: appRouter.routerDelegate,
