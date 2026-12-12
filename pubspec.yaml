@@ -24,15 +24,17 @@ dependencies:
   media_kit: &media_kit
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
+      ref: 559681f8a5cbf1e6cd90b655695c9ac461bbe106
       path: ./media_kit
-  # UI-migrated copy of the same fork commit; native plugin sources unchanged.
   media_kit_video: &media_kit_video
-    path: vendor/media_kit_video
+    git:
+      url: https://github.com/jellyflix-app/media-kit.git
+      ref: 559681f8a5cbf1e6cd90b655695c9ac461bbe106
+      path: ./media_kit_video
   media_kit_libs_video: &media_kit_libs_video
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
+      ref: 559681f8a5cbf1e6cd90b655695c9ac461bbe106
       path: ./libs/universal/media_kit_libs_video
   path_provider: ^2.1.1
   universal_platform: ^1.0.0+1
@@ -66,8 +68,7 @@ dependencies:
   hive_flutter: ^1.1.0
   logger: ^2.5.0
   markdown: ^7.3.0
-  flutter_widget_from_html_core:
-    path: vendor/flutter_widget_from_html_core
+  flutter_widget_from_html_core: ^0.18.0
   file_saver: ^0.2.14
 
 dependency_overrides:
@@ -78,22 +79,22 @@ dependency_overrides:
   media_kit_libs_ios_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
+      ref: 559681f8a5cbf1e6cd90b655695c9ac461bbe106
       path: ./libs/ios/media_kit_libs_ios_video
   media_kit_libs_macos_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
+      ref: 559681f8a5cbf1e6cd90b655695c9ac461bbe106
       path: ./libs/macos/media_kit_libs_macos_video
   media_kit_libs_windows_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
+      ref: 559681f8a5cbf1e6cd90b655695c9ac461bbe106
       path: ./libs/windows/media_kit_libs_windows_video
   media_kit_libs_android_video:
     git:
       url: https://github.com/jellyflix-app/media-kit.git
-      ref: a156b8187f4d030357dfebb2f036f1c3e80e8b8b
+      ref: 559681f8a5cbf1e6cd90b655695c9ac461bbe106
       path: ./libs/android/media_kit_libs_android_video
 
 dev_dependencies:

@@ -105,8 +105,6 @@ Deployment minimums are Android 7.0 / API 24, iOS 15, macOS 12, and Windows 10. 
 
 Tentacle is pinned to the existing upstream Jellyfin **12.0** generation. It is not regenerated for 12.4 in this upgrade. The Media Kit fork remains pinned because its Full native library variants are needed for the existing player configuration. Signing and publication still use the existing release workflows.
 
-Material and Cupertino UI use the standalone `material_ui` and `cupertino_ui` packages. Three dependencies without a compatible stable UI migration are maintained as private copies under [`vendor/`](vendor/README.md); the Media Kit native plugin sources and Full libraries remain unchanged.
-
 ## Linux
 
 If you want to build Jellyflix for Linux you need some additional dependencies:
