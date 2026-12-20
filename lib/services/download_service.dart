@@ -69,7 +69,15 @@ class DownloadService {
   late final String itemId;
   late final ConnectivityService connectivityService;
   late final JfxLogger logger;
-  Dio? _dio;
+
+  /// HTTP client for the side files (images). Created per use so it always
+  /// carries the current server address and token.
+  Dio get _dio => Dio(
+    BaseOptions(
+      headers: _api.headers,
+      baseUrl: _api.currentUser!.serverAdress!,
+    ),
+  );
 
   /// True from the moment a download is requested until the media task has
   /// reached a final state. Updated by [calculateProgress].
@@ -104,28 +112,7 @@ class DownloadService {
     required this.itemId,
     required this.connectivityService,
     required this.logger,
-  }) {
-    if (_api.currentUser != null) {
-      _dio = Dio(
-        BaseOptions(
-          headers: _api.headers,
-          baseUrl: _api.currentUser!.serverAdress!,
-        ),
-      );
-    }
-    connectivityService.connectionStatusStream.listen((isConnected) {
-      if (isConnected && _api.currentUser?.serverAdress != null) {
-        _dio = Dio(
-          BaseOptions(
-            headers: _api.headers,
-            baseUrl: _api.currentUser!.serverAdress!,
-          ),
-        );
-      } else {
-        _dio = null;
-      }
-    });
-  }
+  });
 
   /// Configures and starts the background downloader. Call once at startup
   /// before any download is enqueued or queried.
@@ -596,7 +583,7 @@ class DownloadService {
   Future<void> _downloadImage(String itemDirectory) async {
     var imagePath = "$itemDirectory${Platform.pathSeparator}image.jpg";
     try {
-      await _dio!.download(
+      await _dio.download(
         _api.getImageUrl(itemId, ImageType.backdrop),
         imagePath,
       );
@@ -606,7 +593,7 @@ class DownloadService {
         return;
       }
       try {
-        await _dio!.download(
+        await _dio.download(
           _api.getImageUrl(itemId, ImageType.primary),
           imagePath,
         );

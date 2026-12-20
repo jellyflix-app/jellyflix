@@ -63,7 +63,8 @@ class RoundedDownloadButton extends HookConsumerWidget {
                 .length;
 
             if (context.mounted && (audioCount > 1 || subtitleCount > 0)) {
-              (int?, int?) selectedSettings = await showDialog(
+              // null when the dialog is dismissed by tapping outside
+              (int?, int?)? selectedSettings = await showDialog<(int?, int?)>(
                 context: context,
                 builder: (context) {
                   return DownloadSettingsDialog(
@@ -71,7 +72,9 @@ class RoundedDownloadButton extends HookConsumerWidget {
                   );
                 },
               );
-              if (selectedSettings.$1 == null && selectedSettings.$2 == null) {
+              if (selectedSettings == null ||
+                  (selectedSettings.$1 == null &&
+                      selectedSettings.$2 == null)) {
                 return;
               }
 
