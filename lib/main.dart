@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
+import 'package:jellyflix/services/download_service.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
-import 'package:universal_io/io.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
@@ -17,12 +16,8 @@ import 'package:jellyflix/widgets/input_detector.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isAndroid || Platform.isIOS) {
-    await FlutterDownloader.initialize(
-        debug: kDebugMode ? true : false,
-        ignoreSsl:
-            true // option: set to false to disable working with http links (default: false)
-        );
+  if (!kIsWeb) {
+    await DownloadService.initialize();
   }
   await DatabaseService.initialize();
 

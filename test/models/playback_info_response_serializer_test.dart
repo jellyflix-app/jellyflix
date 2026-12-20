@@ -56,7 +56,42 @@ void main() {
       };
       final metadata = DownloadMetadata.fromJson(json);
       expect(metadata.type, BaseItemKind.episode);
-      expect(metadata.toJson(), json);
+      expect(metadata.isLegacy, isTrue);
+      expect(metadata.transcoded, isFalse);
+      // Every persisted legacy field survives, new fields are added empty.
+      final encoded = metadata.toJson();
+      expect(encoded, containsPair('Type', 'episode'));
+      for (final entry in json.entries) {
+        expect(encoded, containsPair(entry.key, entry.value));
+      }
     },
   );
+
+  test('download metadata round-trips the background download fields', () {
+    final metadata = DownloadMetadata(
+      id: 'movie-id',
+      name: 'A movie',
+      type: BaseItemKind.movie,
+      runTimeTicks: 72000000000,
+      seriesName: '',
+      seriesId: '',
+      indexNumber: 0,
+      parentIndexNumber: 0,
+      path: null,
+      estimatedSize: 2500000000,
+      fileName: 'media.mkv',
+      transcoded: true,
+      downloadBitrate: 4000000,
+      audioStreamIndex: 1,
+      subtitleStreamIndex: 3,
+      playSessionId: 'session',
+      deviceId: 'device',
+    );
+    final decoded = DownloadMetadata.fromJson(
+      jsonDecode(jsonEncode(metadata.toJson())),
+    );
+    expect(decoded.isLegacy, isFalse);
+    expect(decoded.toJson(), metadata.toJson());
+    expect(decoded.copyWith(path: '/x/media.mkv').path, '/x/media.mkv');
+  });
 }

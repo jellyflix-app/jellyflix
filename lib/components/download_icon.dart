@@ -16,7 +16,8 @@ class DownloadIcon extends HookConsumerWidget {
         alignment: Alignment.center,
         children: [
           CircularProgressIndicator(
-            value: progress! / 100,
+            // A transcode has no known size until it's complete.
+            value: isDownloading && progress == 0 ? null : progress! / 100,
             valueColor:
                 AlwaysStoppedAnimation(Theme.of(context).colorScheme.primary),
           ),

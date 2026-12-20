@@ -345,6 +345,7 @@ class ApiService {
     int? subtitleStreamIndex,
     int? maxStreamingBitrate,
     int? startTimeTicks,
+    bool forDownload = false,
   }) async {
     Response<PlaybackInfoResponse> response = await postPlaybackInfoRequest(
         itemId,
@@ -352,14 +353,16 @@ class ApiService {
         audioStreamIndex,
         subtitleStreamIndex,
         startTimeTicks,
-        false);
+        false,
+        forDownload: forDownload);
 
     if ((response.data!.mediaSources!.toList().first.supportsDirectStream ==
             false) &&
         response.data!.mediaSources!.first.supportsTranscoding == true) {
       if (response.data!.mediaSources!.first.transcodingUrl == null) {
         response = await postPlaybackInfoRequest(itemId, maxStreamingBitrate,
-            audioStreamIndex, subtitleStreamIndex, startTimeTicks, true);
+            audioStreamIndex, subtitleStreamIndex, startTimeTicks, true,
+            forDownload: forDownload);
       }
     }
     return response.data!;
@@ -386,20 +389,36 @@ class ApiService {
       int? audioStreamIndex,
       int? subtitleStreamIndex,
       int? startTimeTicks,
-      bool forceTranscoding) async {
+      bool forceTranscoding,
+      {bool forDownload = false}) async {
     var deviceProfile = DeviceProfileBuilder();
     deviceProfile.directPlayProfiles = ListBuilder([
       DirectPlayProfile((b) => b..type = DlnaProfileType.video),
     ]);
     deviceProfile.transcodingProfiles = ListBuilder<TranscodingProfile>([
-      TranscodingProfile(
-        (b) => b
-          ..container = "ts"
-          ..type = DlnaProfileType.video
-          ..audioCodec = "aac,ac3,eac3"
-          ..videoCodec = "h264,hevc"
-          ..protocol = MediaStreamProtocol.hls,
-      )
+      forDownload
+          // Downloads use a progressive transcode into a single Matroska file:
+          // one long HTTP response that the server encodes linearly. Unlike
+          // HLS it doesn't depend on segment requests to keep the job alive,
+          // and it can embed the selected audio and subtitle track.
+          ? TranscodingProfile(
+              (b) => b
+                ..container = "mkv"
+                ..type = DlnaProfileType.video
+                ..audioCodec = "aac,ac3,eac3"
+                ..videoCodec = "h264,hevc"
+                ..protocol = MediaStreamProtocol.http
+                // a guessed Content-Length would truncate or break the file
+                ..estimateContentLength = false,
+            )
+          : TranscodingProfile(
+              (b) => b
+                ..container = "ts"
+                ..type = DlnaProfileType.video
+                ..audioCodec = "aac,ac3,eac3"
+                ..videoCodec = "h264,hevc"
+                ..protocol = MediaStreamProtocol.hls,
+            )
     ]);
 
     deviceProfile.containerProfiles = ListBuilder<ContainerProfile>([]);
@@ -471,8 +490,22 @@ class ApiService {
             ..deviceProfile = deviceProfile),
         );
 
-    playbackInfo = response.data;
+    // Download requests must not replace the info of the item that is
+    // currently playing (used to report playback progress and stop).
+    if (!forDownload) {
+      playbackInfo = response.data;
+    }
     return response;
+  }
+
+  /// Stops the server-side transcoding job of a play session.
+  Future<void> stopActiveEncoding(
+      {required String deviceId, required String playSessionId}) async {
+    await Dio().delete(
+      "${_user!.serverAdress}/Videos/ActiveEncodings",
+      queryParameters: {"deviceId": deviceId, "playSessionId": playSessionId},
+      options: Options(headers: headers),
+    );
   }
 
   Future<int> authorizeQuickConnect(String secret) async {

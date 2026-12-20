@@ -124,8 +124,12 @@ class EpisodeListTile extends HookConsumerWidget {
                         .mediaSources![0].mediaStreams!
                         .where((element) =>
                             element.type == MediaStreamType.subtitle &&
-                            element.deliveryMethod ==
-                                SubtitleDeliveryMethod.external_)
+                            // a transcode can include any subtitle, an
+                            // original file only gets external ones added
+                            (downloadInfo.mediaSources!.first.transcodingUrl !=
+                                    null ||
+                                element.deliveryMethod ==
+                                    SubtitleDeliveryMethod.external_))
                         .length;
 
                     if (context.mounted &&

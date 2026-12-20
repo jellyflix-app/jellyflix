@@ -148,6 +148,15 @@
     "cancelAndRemoveAllDownloads": "Cancel and remove all Downloads",
     "downloaded": "Downloaded",
     "couldNotResumeDownload": "Couldn't resume Download!",
+    "downloadInProgress": "Downloading…",
+    "downloadFailed": "Download failed",
+    "notEnoughStorage": "Not enough storage: about {required} GB needed, {available} GB free",
+    "@notEnoughStorage": {
+        "placeholders": {
+            "required": {"type": "String"},
+            "available": {"type": "String"}
+        }
+    },
     "allDownloadsRemoved": "All Downloads removed",
     "cancel": "Cancel",
     "save": "Save",

@@ -70,12 +70,17 @@ class DownloadSettingsDialog extends HookConsumerWidget {
               dropdownMenuEntries: playerHelper.subtitles
                   .map(
                     (e) => DropdownMenuEntry(
-                      leadingIcon: e.deliveryMethod ==
+                      // An original file contains its internal subtitles
+                      // anyway, only an external one can be added. A
+                      // transcode contains just the selected subtitle.
+                      leadingIcon: playerHelper.isTranscoding ||
+                              e.deliveryMethod ==
                                   SubtitleDeliveryMethod.external_ ||
                               e.index == -1
                           ? null
                           : const Icon(Icons.done_rounded),
-                      enabled: e.deliveryMethod ==
+                      enabled: playerHelper.isTranscoding ||
+                          e.deliveryMethod ==
                               SubtitleDeliveryMethod.external_ ||
                           e.index == -1,
                       value: e,

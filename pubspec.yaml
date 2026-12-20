@@ -53,7 +53,7 @@ dependencies:
   # Migrated UI release before the cache-manager/rxdart bump conflicts with custom_lint.
   cached_network_image: 4.0.3
   flutter_blurhash: ^0.8.2
-  flutter_downloader: ^1.11.6
+  background_downloader: ^9.8.1
   dio: ^5.4.0
   device_info_plus: ^10.1.2
   package_info_plus: ^8.1.0
