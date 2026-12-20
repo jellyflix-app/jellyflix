@@ -194,7 +194,8 @@ class AppRouter {
       final isGoingToOfflinePlayer = state.matchedLocation ==
           '${ScreenPaths.downloads}/${ScreenPaths.player}';
       final isGoingToDownloads = state.matchedLocation == ScreenPaths.downloads;
-      final isGoingToLogin = state.matchedLocation == ScreenPaths.login;
+      final isGoingToLogin = state.matchedLocation == ScreenPaths.login ||
+          state.matchedLocation.startsWith('${ScreenPaths.login}/');
       final isGoingToLoading = state.matchedLocation == ScreenPaths.loading;
       final isGoingToProfile = state.matchedLocation == ScreenPaths.profile;
       final isConnected =

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/components/profile_card.dart';
 import 'package:jellyflix/components/profile_image.dart';
+import 'package:jellyflix/models/auth_state.dart';
 import 'package:jellyflix/models/screen_paths.dart';
 import 'package:jellyflix/providers/auth_provider.dart';
 import 'package:jellyflix/screens/login_screen.dart';
@@ -57,6 +58,8 @@ class ProfileSelectionScreen extends HookConsumerWidget {
                     showDelButton: true,
                     onTap: () {
                       ref.read(authProvider).logout();
+                      ref.read(authStateProvider.notifier).state =
+                          AuthState.unknown;
                       ref.read(authProvider).updateCurrentProfileId(
                           data[index].id! + data[index].serverAdress!);
                       context.push(ScreenPaths.loading);

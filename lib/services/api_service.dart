@@ -12,11 +12,18 @@ import 'package:media_kit/media_kit.dart';
 import 'package:tentacle/tentacle.dart';
 import 'package:built_collection/built_collection.dart';
 
+enum AuthCheck { valid, rejected, unreachable, signedOut }
+
 class ApiService {
   late final JfxLogger _logger;
-  final DeviceInfoService _deviceInfoService = DeviceInfoService();
+  final DeviceInfoService _deviceInfoService;
   Tentacle? _jellyfinApi;
   User? _user;
+  final StreamController<void> _unauthorized = StreamController.broadcast();
+  bool _unauthorizedSignalled = false;
+
+  /// Fires once per token when a request other than sign-in gets a 401.
+  Stream<void> get onUnauthorized => _unauthorized.stream;
   Map<String, String> headers = {
     "Accept": "application/json",
     "Accept-Language": "en-US,en;q=0.5",
@@ -31,7 +38,8 @@ class ApiService {
 
   User? get currentUser => _user;
 
-  ApiService({required logger}) {
+  ApiService({required logger, DeviceInfoService? deviceInfoService})
+      : _deviceInfoService = deviceInfoService ?? DeviceInfoService() {
     _logger = logger;
   }
 
@@ -42,23 +50,47 @@ class ApiService {
     return "MediaBrowser Client=\"Jellyflix\", Device=\"$model\", DeviceId=\"$deviceId\", Version=\"$version\"";
   }
 
-  Future<User> login(String baseUrl, String username, String pw) async {
-    // TODO add error handling
-    String authHeader = await buildHeader();
-    await buildHeader();
-    _jellyfinApi = Tentacle(
-        dio: Dio(BaseOptions(
+  Tentacle _newApi(String baseUrl) {
+    final dio = Dio(BaseOptions(
       baseUrl: baseUrl,
       receiveTimeout: const Duration(seconds: 30),
       sendTimeout: const Duration(seconds: 5),
-    )));
+    ));
+    dio.interceptors.add(InterceptorsWrapper(onError: (e, handler) {
+      if (e.response?.statusCode == 401 &&
+          !_isSignInPath(e.requestOptions.uri.path) &&
+          !_unauthorizedSignalled) {
+        _unauthorizedSignalled = true;
+        _unauthorized.add(null);
+      }
+      handler.next(e);
+    }));
+    return Tentacle(dio: dio);
+  }
 
-    var response = await _jellyfinApi!.getAuthenticationApi().authenticateUserByName(
+  static bool _isSignInPath(String path) {
+    final p = path.toLowerCase();
+    return p.contains("/users/authenticate") || p.contains("/quickconnect/");
+  }
+
+  /// Request headers without any saved (possibly revoked) token.
+  Map<String, String> _signInHeaders(String authHeader) =>
+      {...headers, "Authorization": authHeader};
+
+  Future<User> login(String baseUrl, String username, String pw) async {
+    // TODO add error handling
+    String authHeader = await buildHeader();
+    final api = _newApi(baseUrl);
+    _jellyfinApi = api;
+
+    var response = await api.getAuthenticationApi().authenticateUserByName(
         authenticateUserByName: AuthenticateUserByName((b) => b
           ..username = username
           ..pw = pw),
-        headers: headers);
+        headers: _signInHeaders(authHeader));
 
+    _jellyfinApi = api;
+    _unauthorizedSignalled = false;
     headers["Authorization"] =
         "$authHeader, Token=\"${response.data!.accessToken!}\"";
 
@@ -78,13 +110,9 @@ class ApiService {
 
     String authHeader = await buildHeader();
 
-    _jellyfinApi = Tentacle(
-        dio: Dio(BaseOptions(
-      baseUrl: user.serverAdress!,
-      receiveTimeout: const Duration(seconds: 30),
-      sendTimeout: const Duration(seconds: 5),
-    )));
+    _jellyfinApi = _newApi(user.serverAdress!);
 
+    _unauthorizedSignalled = false;
     headers["Authorization"] = "$authHeader, Token=\"${user.token}\"";
 
     headers["Origin"] = user.serverAdress!;
@@ -92,64 +120,54 @@ class ApiService {
 
   Future<User?> loginByQuickConnect(String baseUrl,
       Function(String) secretCallback, CancelToken token) async {
-    // TODO add error handling
     String authHeader = await buildHeader();
-    await buildHeader();
-    _jellyfinApi = Tentacle(
-        dio: Dio(BaseOptions(
-      baseUrl: baseUrl,
-      receiveTimeout: const Duration(seconds: 30),
-      sendTimeout: const Duration(seconds: 5),
-    )));
+    final signInHeaders = _signInHeaders(authHeader);
+    // Local client: an auth check may reset _jellyfinApi while this polls.
+    final api = _newApi(baseUrl);
+    _jellyfinApi = api;
 
-    var response = await _jellyfinApi!
+    var response = await api
         .getAuthenticationApi()
-        .initiateQuickConnect(headers: headers);
+        .initiateQuickConnect(headers: signInHeaders);
 
-    if (response.statusCode != 200) {
-      return null;
-    }
-
-    var code = response.data?.code;
-
-    if (code == null) {
+    final code = response.data?.code;
+    final secret = response.data?.secret;
+    if (response.statusCode != 200 || code == null || secret == null) {
       return null;
     }
 
     secretCallback(code);
 
     while (!token.isCancelled) {
-      var stateResponse = await _jellyfinApi
-          ?.getAuthenticationApi()
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (token.isCancelled) break;
+      final stateResponse = await api
+          .getAuthenticationApi()
           .getQuickConnectState(
-              secret: response.data!.secret!, cancelToken: token);
+              secret: secret, headers: signInHeaders, cancelToken: token);
+      if (stateResponse.data?.authenticated != true) continue;
 
-      if (stateResponse?.data?.authenticated == true) {
-        var response =
-            await _jellyfinApi?.getAuthenticationApi().authenticateWithQuickConnect(
-                  quickConnectDto: QuickConnectDto(
-                      (b) => b..secret = stateResponse!.data!.secret),
-                  headers: headers,
-                  cancelToken: token,
-                );
-
-        if (response!.statusCode != 200) {
-          return null;
-        }
-
-        headers["Authorization"] =
-            "$authHeader, Token=\"${response.data!.accessToken!}\"";
-
-        headers["Origin"] = baseUrl;
-        _user = User(
-          id: response.data!.user!.id,
-          name: response.data!.user!.name,
-          serverAdress: baseUrl,
-          token: response.data!.accessToken!,
-        );
-
-        return _user;
+      final auth = await api.getAuthenticationApi().authenticateWithQuickConnect(
+            quickConnectDto: QuickConnectDto((b) => b..secret = secret),
+            headers: signInHeaders,
+            cancelToken: token,
+          );
+      if (auth.statusCode != 200) {
+        return null;
       }
+
+      _jellyfinApi = api;
+      _unauthorizedSignalled = false;
+      headers["Authorization"] =
+          "$authHeader, Token=\"${auth.data!.accessToken!}\"";
+      headers["Origin"] = baseUrl;
+      _user = User(
+        id: auth.data!.user!.id,
+        name: auth.data!.user!.name,
+        serverAdress: baseUrl,
+        token: auth.data!.accessToken!,
+      );
+      return _user;
     }
 
     return null;
@@ -160,21 +178,24 @@ class ApiService {
     _jellyfinApi = null;
   }
 
-  Future checkAuthentication() async {
+  Future<AuthCheck> checkAuthentication() async {
     if (_user == null) {
-      return false;
+      return AuthCheck.signedOut;
     }
     try {
       var response = await _jellyfinApi!.getUserApi().getCurrentUser(
             headers: headers,
           );
-      if (response.data!.id == _user!.id) {
-        return true;
-      }
+      return response.data!.id == _user!.id
+          ? AuthCheck.valid
+          : AuthCheck.rejected;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) return AuthCheck.rejected;
+      return AuthCheck.unreachable;
     } catch (e) {
-      return false;
+      return AuthCheck.unreachable;
     }
-    return false;
   }
 
   Future<BaseItemDto> getItemDetails(String id) async {

@@ -35,38 +35,61 @@ class AuthService {
   }
 
   Future<bool> checkAuthentication() async {
-    bool authenticated = await _apiService.checkAuthentication();
-    if (authenticated) {
+    var result = await _apiService.checkAuthentication();
+    if (result == AuthCheck.valid) {
       _logger.verbose("Auth: Reused credentials. User is authenticated");
       _authStateStream.add(true);
       return true;
-    } else {
-      String? profileId = currentProfileid();
-      if (profileId == null) {
-        _logger.verbose("Auth: No profile found. Cannot check authentication");
-        _authStateStream.add(false);
-        return false;
-      }
-      User? user = _databaseService.get(profileId);
-
-      try {
-        if (user != null) {
-          if (user.password != null) {
-            await login(user);
-          } else {
-            await _apiService.registerAccessToken(user);
-          }
-          _logger.verbose("Auth: User is authenticated");
-          _authStateStream.add(true);
-          return true;
-        }
-      } catch (e) {
-        _logger.error("Auth: Error while checking authentication: $e");
-      }
+    }
+    String? profileId = currentProfileid();
+    if (profileId == null) {
+      _logger.verbose("Auth: No profile found. Cannot check authentication");
+      _authStateStream.add(false);
+      return false;
+    }
+    User? user = _databaseService.get(profileId);
+    if (user == null) {
       _logger.verbose("Auth: Unkown error. User is not authenticated");
       _authStateStream.add(false);
       return false;
     }
+
+    try {
+      if (result == AuthCheck.signedOut) {
+        await _apiService.registerAccessToken(user);
+        result = await _apiService.checkAuthentication();
+      }
+      if (result == AuthCheck.valid) {
+        _logger.verbose("Auth: User is authenticated");
+        _authStateStream.add(true);
+        return true;
+      }
+      if (result == AuthCheck.unreachable) {
+        _logger.verbose("Auth: Could not verify token (network), keeping session");
+        _authStateStream.add(true);
+        return true;
+      }
+      _logger.verbose("Auth: token rejected (401)");
+      if (user.password != null) {
+        _logger.verbose("Auth: signing in again with the saved password");
+        await login(user);
+        _authStateStream.add(true);
+        return true;
+      }
+    } on DioException catch (e) {
+      if (e.response == null) {
+        _logger.error("Auth: Network error while checking authentication: $e");
+        _authStateStream.add(true);
+        return true;
+      }
+      _logger.error("Auth: Error while checking authentication: $e");
+    } catch (e) {
+      _logger.error("Auth: Error while checking authentication: $e");
+    }
+    _logger.verbose("Auth: token rejected, signing out");
+    await _apiService.logout();
+    _authStateStream.add(false);
+    return false;
   }
 
   Future<User?> loginByQuickConnect(
@@ -169,6 +192,11 @@ class AuthService {
       _logger.error(error);
       throw Exception(error);
     }
+  }
+
+  User? savedProfile() {
+    final id = currentProfileid();
+    return id == null ? null : _databaseService.get(id);
   }
 
   String? currentProfileid() {
