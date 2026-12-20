@@ -155,7 +155,7 @@ class StreamPlayerHelper extends PlayerHelper {
     isTranscoding = playbackInfo.mediaSources![0].transcodingUrl != null;
     String streamUrl = _apiService.getStreamUrl(playbackInfo);
     await player.open(Media(streamUrl,
-        httpHeaders: _apiService.getHeadersForUrl(streamUrl),
+        httpHeaders: _apiService.getStreamHeaders(playbackInfo),
         start: Duration(milliseconds: player.state.position.inMilliseconds)));
   }
 
@@ -176,7 +176,7 @@ class StreamPlayerHelper extends PlayerHelper {
   Future<void> initStream(int startTimeTicks) async {
     String streamUrl = _apiService.getStreamUrl(playbackInfo);
     await player.open(Media(streamUrl,
-        httpHeaders: _apiService.getHeadersForUrl(streamUrl),
+        httpHeaders: _apiService.getStreamHeaders(playbackInfo),
         start: Duration(microseconds: startTimeTicks ~/ 10)));
     StreamSubscription? trackStream;
     trackStream = player.stream.tracks.listen((event) {

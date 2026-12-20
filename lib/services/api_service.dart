@@ -365,22 +365,28 @@ class ApiService {
     return response.data!;
   }
 
-  String getStreamUrl(PlaybackInfoResponse playbackInfo) {
-    final source = playbackInfo.mediaSources!.first;
-    // Per the Jellyfin spec, a MediaSource can be marked IsRemote=true with
-    // Path pointing directly at a third-party host the server has no local
-    // copy of (e.g. live TV/channel plugins, or gateway servers that resolve
-    // to an external CDN). In that case we must play Path itself instead of
-    // routing through our own /Videos/.../stream endpoint: some of those
-    // hosts reject or alter the response when they see our Jellyfin API
-    // headers (see getHeadersForUrl), and there's no reason to round-trip
-    // through our server for content it doesn't actually hold anyway.
-    if (source.supportsDirectPlay == true &&
+  /// Whether [source] should be played straight from its remote [Path]
+  /// instead of through our server's /Videos/.../stream endpoint.
+  ///
+  /// A MediaSource can be marked IsRemote with an http(s) Path on a
+  /// third-party host the server has no local copy of (live TV, channel
+  /// plugins, gateway servers). jellyfin-web plays such a Path directly.
+  /// We only do so when the server did not hand us a transcode: a
+  /// TranscodingUrl means the server wants to adapt the stream (bitrate
+  /// limit, audio or subtitle selection), which the raw Path cannot do.
+  bool _isRemoteDirectPlay(MediaSourceInfo source) {
+    final path = source.path;
+    return source.supportsDirectPlay == true &&
         source.isRemote == true &&
         source.protocol == MediaProtocol.http &&
-        source.path != null &&
-        (source.path!.startsWith("http://") ||
-            source.path!.startsWith("https://"))) {
+        source.transcodingUrl == null &&
+        path != null &&
+        (path.startsWith("http://") || path.startsWith("https://"));
+  }
+
+  String getStreamUrl(PlaybackInfoResponse playbackInfo) {
+    final source = playbackInfo.mediaSources!.first;
+    if (_isRemoteDirectPlay(source)) {
       _logger.info("Stream url (direct remote): ${source.path}");
       return source.path!;
     }
@@ -397,23 +403,27 @@ class ApiService {
     throw Exception("Couldn't get stream url");
   }
 
-  /// Whether [url] points at our own Jellyfin server, as opposed to a
-  /// third-party host a MediaSource's Path resolved or redirected to.
-  bool isOwnServerUrl(String url) {
-    final base = _user?.serverAdress;
-    return base != null && base.isNotEmpty && url.startsWith(base);
-  }
-
-  /// HTTP headers to attach when opening [url] for playback.
+  /// HTTP headers for opening the URL [getStreamUrl] returns for
+  /// [playbackInfo].
   ///
-  /// mpv keeps whatever headers we hand it for the entire lifetime of a
-  /// stream, including across redirects to a completely different host.
-  /// [headers] (Authorization, Accept: application/json, ...) only make
-  /// sense for requests against our own server; attaching them to a
-  /// third-party CDN request can cause that host to reject or alter the
-  /// response instead of serving normal playback data.
-  Map<String, String> getHeadersForUrl(String url) =>
-      isOwnServerUrl(url) ? headers : const <String, String>{};
+  /// Server URLs get our Jellyfin headers (Authorization, ...). A remote
+  /// Path is a third-party host: it must never see our token, but it gets
+  /// the source's RequiredHttpHeaders, which the server would otherwise
+  /// have added when proxying the stream.
+  Map<String, String> getStreamHeaders(PlaybackInfoResponse playbackInfo) {
+    final source = playbackInfo.mediaSources!.first;
+    if (!_isRemoteDirectPlay(source)) {
+      return headers;
+    }
+    final required = source.requiredHttpHeaders;
+    if (required == null) {
+      return const <String, String>{};
+    }
+    return {
+      for (final entry in required.entries)
+        if (entry.value != null) entry.key: entry.value!,
+    };
+  }
 
   Future<Response<PlaybackInfoResponse>> postPlaybackInfoRequest(
       String itemId,
