@@ -368,19 +368,64 @@ class ApiService {
     return response.data!;
   }
 
+  /// Whether [source] should be played straight from its remote [Path]
+  /// instead of through our server's /Videos/.../stream endpoint.
+  ///
+  /// A MediaSource can be marked IsRemote with an http(s) Path on a
+  /// third-party host the server has no local copy of (live TV, channel
+  /// plugins, gateway servers). jellyfin-web plays such a Path directly.
+  /// We only do so when the server did not hand us a transcode: a
+  /// TranscodingUrl means the server wants to adapt the stream (bitrate
+  /// limit, audio or subtitle selection), which the raw Path cannot do.
+  bool _isRemoteDirectPlay(MediaSourceInfo source) {
+    final path = source.path;
+    return source.supportsDirectPlay == true &&
+        source.isRemote == true &&
+        source.protocol == MediaProtocol.http &&
+        source.transcodingUrl == null &&
+        path != null &&
+        (path.startsWith("http://") || path.startsWith("https://"));
+  }
+
   String getStreamUrl(PlaybackInfoResponse playbackInfo) {
-    if (playbackInfo.mediaSources!.first.supportsDirectStream == true) {
+    final source = playbackInfo.mediaSources!.first;
+    if (_isRemoteDirectPlay(source)) {
+      _logger.info("Stream url (direct remote): ${source.path}");
+      return source.path!;
+    }
+    if (source.supportsDirectStream == true) {
       String url =
-          "${_user!.serverAdress}/Videos/${playbackInfo.mediaSources!.first.id}/stream.${playbackInfo.mediaSources!.first.container}?mediaSourceId=${playbackInfo.mediaSources!.first.id}&AudioStreamIndex=${playbackInfo.mediaSources!.first.defaultAudioStreamIndex!}&SubtitleStreamIndex=${playbackInfo.mediaSources!.first.defaultSubtitleStreamIndex ?? -1}&Static=true";
+          "${_user!.serverAdress}/Videos/${source.id}/stream.${source.container}?mediaSourceId=${source.id}&AudioStreamIndex=${source.defaultAudioStreamIndex!}&SubtitleStreamIndex=${source.defaultSubtitleStreamIndex ?? -1}&Static=true";
       _logger.info("Stream url: $url");
       return url;
-    } else if (playbackInfo.mediaSources!.first.supportsTranscoding == true) {
-      String url =
-          "${_user!.serverAdress}${playbackInfo.mediaSources!.first.transcodingUrl}";
+    } else if (source.supportsTranscoding == true) {
+      String url = "${_user!.serverAdress}${source.transcodingUrl}";
       _logger.info("Stream url: $url");
       return url;
     }
     throw Exception("Couldn't get stream url");
+  }
+
+  /// HTTP headers for opening the URL [getStreamUrl] returns for
+  /// [playbackInfo].
+  ///
+  /// Server URLs get our Jellyfin headers (Authorization, ...). A remote
+  /// Path is a third-party host: it must never see our token, but it gets
+  /// the source's RequiredHttpHeaders, which the server would otherwise
+  /// have added when proxying the stream.
+  Map<String, String> getStreamHeaders(PlaybackInfoResponse playbackInfo) {
+    final source = playbackInfo.mediaSources!.first;
+    if (!_isRemoteDirectPlay(source)) {
+      return headers;
+    }
+    final required = source.requiredHttpHeaders;
+    if (required == null) {
+      return const <String, String>{};
+    }
+    return {
+      for (final entry in required.entries)
+        if (entry.value != null) entry.key: entry.value!,
+    };
   }
 
   Future<Response<PlaybackInfoResponse>> postPlaybackInfoRequest(
