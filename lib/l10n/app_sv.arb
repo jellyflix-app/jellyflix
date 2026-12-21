@@ -197,5 +197,18 @@
     "mpvConfigTitle": "MPV konfiguration",
     "mpvConfigResetConfirm": "Återställ MPV-konfigurationen till standard?",
     "mpvConfigResetDescription": "Detta återställer standardkonfigurationsinställningarna för MPV.",
-    "goBack": "Gå tillbaka"
+    "goBack": "Gå tillbaka",
+    "downloadInProgress": "Laddar ner…",
+    "downloadFailed": "Nedladdning misslyckades",
+    "notEnoughStorage": "Inte tillräckligt med lagringsutrymme: cirka {required} GB krävs,{available} GB ledigt",
+    "@notEnoughStorage": {
+        "placeholders": {
+            "required": {
+                "type": "String"
+            },
+            "available": {
+                "type": "String"
+            }
+        }
+    }
 }
