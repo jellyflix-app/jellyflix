@@ -198,5 +198,18 @@
     "mpvConfigTitle": "MPV 配置",
     "mpvConfigResetConfirm": "将 MPV 配置重置为默认？",
     "mpvConfigResetDescription": "这将恢复默认的 MPV 配置设置。",
-    "goBack": "返回"
+    "goBack": "返回",
+    "downloadInProgress": "正在下载…",
+    "downloadFailed": "下载失败",
+    "notEnoughStorage": "存储空间不足：需要约 {required} GB，剩余 {available} GB",
+    "@notEnoughStorage": {
+        "placeholders": {
+            "required": {
+                "type": "String"
+            },
+            "available": {
+                "type": "String"
+            }
+        }
+    }
 }
