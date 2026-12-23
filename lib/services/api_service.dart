@@ -14,6 +14,10 @@ import 'package:built_collection/built_collection.dart';
 
 enum AuthCheck { valid, rejected, unreachable, signedOut }
 
+/// The user switched profile or signed out while a sign-in was running, so its
+/// result was dropped.
+class SessionChangedException implements Exception {}
+
 class ApiService {
   late final JfxLogger _logger;
   final DeviceInfoService _deviceInfoService;
@@ -22,7 +26,8 @@ class ApiService {
   final StreamController<void> _unauthorized = StreamController.broadcast();
   bool _unauthorizedSignalled = false;
 
-  /// Fires once per token when a request other than sign-in gets a 401.
+  /// Fires once per token when a request other than sign-in or the token check
+  /// itself gets a 401.
   Stream<void> get onUnauthorized => _unauthorized.stream;
   Map<String, String> headers = {
     "Accept": "application/json",
@@ -58,7 +63,7 @@ class ApiService {
     ));
     dio.interceptors.add(InterceptorsWrapper(onError: (e, handler) {
       if (e.response?.statusCode == 401 &&
-          !_isSignInPath(e.requestOptions.uri.path) &&
+          !_isAuthPath(e.requestOptions.uri.path) &&
           !_unauthorizedSignalled) {
         _unauthorizedSignalled = true;
         _unauthorized.add(null);
@@ -68,20 +73,24 @@ class ApiService {
     return Tentacle(dio: dio);
   }
 
-  static bool _isSignInPath(String path) {
+  static bool _isAuthPath(String path) {
     final p = path.toLowerCase();
-    return p.contains("/users/authenticate") || p.contains("/quickconnect/");
+    return p.contains("/users/authenticate") ||
+        p.contains("/quickconnect/") ||
+        p.endsWith("/users/me");
   }
 
   /// Request headers without any saved (possibly revoked) token.
   Map<String, String> _signInHeaders(String authHeader) =>
       {...headers, "Authorization": authHeader};
 
-  Future<User> login(String baseUrl, String username, String pw) async {
+  /// [canCommit] is called right before the session is replaced. If it returns
+  /// false, nothing is changed and [SessionChangedException] is thrown.
+  Future<User> login(String baseUrl, String username, String pw,
+      {bool Function()? canCommit}) async {
     // TODO add error handling
     String authHeader = await buildHeader();
     final api = _newApi(baseUrl);
-    _jellyfinApi = api;
 
     var response = await api.getAuthenticationApi().authenticateUserByName(
         authenticateUserByName: AuthenticateUserByName((b) => b
@@ -89,6 +98,7 @@ class ApiService {
           ..pw = pw),
         headers: _signInHeaders(authHeader));
 
+    if (canCommit?.call() == false) throw SessionChangedException();
     _jellyfinApi = api;
     _unauthorizedSignalled = false;
     headers["Authorization"] =
@@ -105,11 +115,14 @@ class ApiService {
     return _user!;
   }
 
-  Future<void> registerAccessToken(User user) async {
-    _user = user;
-
+  /// See [login] for [canCommit].
+  Future<void> registerAccessToken(User user,
+      {bool Function()? canCommit}) async {
     String authHeader = await buildHeader();
 
+    if (canCommit?.call() == false) throw SessionChangedException();
+    // No await from here on, so other calls never see a half-changed session.
+    _user = user;
     _jellyfinApi = _newApi(user.serverAdress!);
 
     _unauthorizedSignalled = false;
@@ -118,13 +131,14 @@ class ApiService {
     headers["Origin"] = user.serverAdress!;
   }
 
+  /// See [login] for [canCommit].
   Future<User?> loginByQuickConnect(String baseUrl,
-      Function(String) secretCallback, CancelToken token) async {
+      Function(String) secretCallback, CancelToken token,
+      {bool Function()? canCommit}) async {
     String authHeader = await buildHeader();
     final signInHeaders = _signInHeaders(authHeader);
     // Local client: an auth check may reset _jellyfinApi while this polls.
     final api = _newApi(baseUrl);
-    _jellyfinApi = api;
 
     var response = await api
         .getAuthenticationApi()
@@ -156,6 +170,7 @@ class ApiService {
         return null;
       }
 
+      if (canCommit?.call() == false) throw SessionChangedException();
       _jellyfinApi = api;
       _unauthorizedSignalled = false;
       headers["Authorization"] =
