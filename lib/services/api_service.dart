@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:jellyflix/models/user.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jellyflix/navigation/app_router.dart';
 import 'package:jellyflix/services/device_info_service.dart';
 import 'package:jellyflix/services/jfx_logger.dart';
 import 'package:media_kit/media_kit.dart';
@@ -712,98 +711,50 @@ class ApiService {
     }
   }
 
-  Future<List<BaseItemDto>> getTopTenPopular() async {
-    // TODO cache to increase performance
-    // get locale
-    Locale locale = Localizations.localeOf(navigatorKey.currentContext!);
-    String countryCode = locale.countryCode ?? locale.languageCode;
-    countryCode = countryCode.toUpperCase();
-    Response responseMovie;
-    // get top 10000 from url
-    try {
-      responseMovie = await Dio().get(
-        "https://raw.githubusercontent.com/jellyflix-app/popular-movies-data/main/$countryCode-popular-movie.json",
-      );
-    } catch (e) {
-      responseMovie = await Dio().get(
-        "https://raw.githubusercontent.com/jellyflix-app/popular-movies-data/main/US-popular-movie.json",
-      );
-    }
-    // TMDB tv shows regions filter doesn't work
-    var responseTv = await Dio().get(
-      "https://raw.githubusercontent.com/jellyflix-app/popular-movies-data/main/US-popular-tv.json",
-    );
-
-    List movieJson = jsonDecode(responseMovie.data);
-    List tvJson = jsonDecode(responseTv.data);
-
-    List<BaseItemDto> library = await getFilterItems(
-      includeItemTypes: [BaseItemKind.movie, BaseItemKind.series],
-    );
-    List<BaseItemDto> movieLibrary = library.where((element) {
-      return element.type == BaseItemKind.movie;
-    }).toList();
-    List<BaseItemDto> tvLibrary = library.where((element) {
-      return element.type == BaseItemKind.series;
-    }).toList();
-    library = movieLibrary + tvLibrary;
-
-    List<dynamic> popular = matchItemWithPopularity(movieLibrary, movieJson);
-    List<dynamic> popularTv = matchItemWithPopularity(tvLibrary, tvJson);
-
-    popular.addAll(popularTv);
-
-    // sort by popularity
-    popular.sort((a, b) {
-      return b["p"].compareTo(a["p"]);
-    });
-
-    // find the top then in library
-    List<BaseItemDto> top10 = [];
-    for (var i = 0; i < popular.length; i++) {
-      var movie = popular[i];
-      int movieId = movie["i"];
-      for (var element in library) {
-        if (element.providerIds == null) continue;
-        if (element.providerIds!["Tmdb"] == null) continue;
-        if (int.parse(element.providerIds!["Tmdb"]!) == movieId) {
-          top10.add(element);
-          break;
-        }
-      }
-
-      if (top10.length == 10) {
-        break;
-      }
-    }
-
-    return top10;
+  /// Downloads a popularity list, e.g. `US-popular-movie`, as raw JSON.
+  Future<String> getPopularityRanking(String name) async {
+    final response =
+        await Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 30),
+            responseType: ResponseType.plain,
+          ),
+        ).get<String>(
+          "https://raw.githubusercontent.com/jellyflix-app/popular-movies-data/main/$name.json",
+        );
+    return response.data!;
   }
 
-  List<dynamic> matchItemWithPopularity(
-    List<BaseItemDto> library,
-    List<dynamic> movieJson,
-  ) {
-    var popular = [];
-    // check if providerId in library is in json file and return the movieJson entry
-    for (var movie in library) {
-      if (movie.providerIds == null) continue;
-      var movieId = movie.providerIds!["Tmdb"];
-      if (movieId != null) {
-        var movieEntry = movieJson.firstWhere((element) {
-          return element["i"] == int.parse(movieId);
-        }, orElse: () => null);
-        if (movieEntry != null) {
-          popular.add(movieEntry);
-        }
-      }
-    }
+  /// All movies and series with only the data needed to match them with TMDB.
+  Future<List<BaseItemDto>> getLibraryProviderIds() async {
+    final response = await _jellyfinApi!.getLibraryApi().getItems(
+      userId: _user!.id!,
+      headers: headers,
+      recursive: true,
+      includeItemTypes: [
+        BaseItemKind.movie,
+        BaseItemKind.series,
+      ].toBuiltList(),
+      fields: [ItemFields.providerIds].toBuiltList(),
+      enableImages: false,
+      enableUserData: false,
+      enableTotalRecordCount: false,
+    );
+    return response.data!.items!.toList();
+  }
 
-    // sort by popularity
-    popular.sort((a, b) {
-      return b["p"].compareTo(a["p"]);
-    });
-    return popular;
+  /// Returns the items in the order of [ids]. Items that no longer exist are
+  /// left out.
+  Future<List<BaseItemDto>> getItemsByIds(List<String> ids) async {
+    final response = await _jellyfinApi!.getLibraryApi().getItems(
+      userId: _user!.id!,
+      headers: headers,
+      ids: ids.toBuiltList(),
+      enableTotalRecordCount: false,
+    );
+    final items = {for (final item in response.data!.items!) item.id!: item};
+    return ids.map((id) => items[id]).nonNulls.toList();
   }
 
   Future<void> reportStartPlayback(

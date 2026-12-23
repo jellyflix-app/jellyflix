@@ -207,6 +207,26 @@ void main() {
     },
   );
 
+  test('top 10 requests only fetch what they need', () async {
+    respond = (_) => {
+      'Items': [
+        {'Id': 'b', 'Type': 'Movie'},
+        {'Id': 'a', 'Type': 'Series'},
+      ],
+    };
+    await api.getLibraryProviderIds();
+    final library = requests.last.uri.queryParameters;
+    expect(library['fields'], 'ProviderIds');
+    expect(library['enableImages'], 'false');
+    expect(library['enableUserData'], 'false');
+    expect(library['recursive'], 'true');
+
+    // The server does not keep the requested order and skips deleted items.
+    final items = await api.getItemsByIds(['a', 'deleted', 'b']);
+    expect(items.map((e) => e.id), ['a', 'b']);
+    expect(requests.last.uri.queryParametersAll['ids'], ['a', 'deleted', 'b']);
+  });
+
   test('Next Up uses the supported Show API parameters', () async {
     respond = (_) => {
       'Items': [
