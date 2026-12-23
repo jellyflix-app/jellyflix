@@ -65,6 +65,7 @@ dependencies:
   connectivity_plus: ^6.1.0
   transparent_image: ^2.0.1
   hive: ^2.2.3
+  uuid: ^4.5.1
   hive_flutter: ^1.1.0
   logger: ^2.5.0
   markdown: ^7.3.0

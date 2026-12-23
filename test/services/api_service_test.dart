@@ -6,9 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyflix/models/user.dart';
 import 'package:jellyflix/services/api_service.dart';
+import 'package:jellyflix/services/device_info_service.dart';
 import 'package:jellyflix/services/jfx_logger.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tentacle/tentacle.dart' hide PackageInfo;
+
+import '../support/memory_database.dart';
 
 class _NetworkTestBinding extends AutomatedTestWidgetsFlutterBinding {
   @override
@@ -109,7 +112,11 @@ void main() {
       if (response != null) request.response.write(jsonEncode(response));
       await request.response.close();
     });
-    api = ApiService(logger: _QuietLogger());
+    DeviceInfoService.resetCache();
+    api = ApiService(
+      logger: _QuietLogger(),
+      deviceInfoService: DeviceInfoService(settings: MemoryDatabase()),
+    );
     await api.registerAccessToken(
       User(
         id: 'user-id',

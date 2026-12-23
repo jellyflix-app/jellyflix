@@ -34,39 +34,102 @@ class AuthService {
     });
   }
 
-  Future<bool> checkAuthentication() async {
-    bool authenticated = await _apiService.checkAuthentication();
-    if (authenticated) {
-      _logger.verbose("Auth: Reused credentials. User is authenticated");
-      _authStateStream.add(true);
-      return true;
-    } else {
-      String? profileId = currentProfileid();
-      if (profileId == null) {
-        _logger.verbose("Auth: No profile found. Cannot check authentication");
-        _authStateStream.add(false);
-        return false;
-      }
-      User? user = _databaseService.get(profileId);
+  /// Changes whenever the user signs in, signs out or picks another profile.
+  /// A check that started in an older session must not change anything.
+  int _session = 0;
+  Future<bool>? _runningCheck;
 
-      try {
-        if (user != null) {
-          if (user.password != null) {
-            await login(user);
-          } else {
-            await _apiService.registerAccessToken(user);
-          }
-          _logger.verbose("Auth: User is authenticated");
-          _authStateStream.add(true);
-          return true;
-        }
-      } catch (e) {
-        _logger.error("Auth: Error while checking authentication: $e");
-      }
-      _logger.verbose("Auth: Unkown error. User is not authenticated");
-      _authStateStream.add(false);
+  void _startNewSession() {
+    _session++;
+    _runningCheck = null;
+  }
+
+  /// Passed to sign-ins the user started: they always win over running checks.
+  bool _replaceSession() {
+    _startNewSession();
+    return true;
+  }
+
+  /// Checks the token of the current profile. Only one check runs per session:
+  /// concurrent callers share it, and callers of a check that was overtaken by
+  /// a session change get the result for the new session.
+  Future<bool> checkAuthentication() {
+    final running = _runningCheck;
+    if (running != null) return running;
+
+    late final Future<bool> check;
+    check = _checkSession(_session).then<bool>((authenticated) {
+      if (authenticated == null) return checkAuthentication();
+      _authStateStream.add(authenticated);
+      return authenticated;
+    }).whenComplete(() {
+      if (identical(_runningCheck, check)) _runningCheck = null;
+    });
+    return _runningCheck = check;
+  }
+
+  /// Returns null if the session changed while the check was running.
+  Future<bool?> _checkSession(int session) async {
+    bool isCurrent() => session == _session;
+
+    var result = await _apiService.checkAuthentication();
+    if (!isCurrent()) return null;
+    if (result == AuthCheck.valid) {
+      _logger.verbose("Auth: Reused credentials. User is authenticated");
+      return true;
+    }
+    String? profileId = currentProfileid();
+    if (profileId == null) {
+      _logger.verbose("Auth: No profile found. Cannot check authentication");
       return false;
     }
+    User? user = _databaseService.get(profileId);
+    if (user == null) {
+      _logger.verbose("Auth: Unkown error. User is not authenticated");
+      return false;
+    }
+
+    if (result == AuthCheck.signedOut) {
+      try {
+        await _apiService.registerAccessToken(user, canCommit: isCurrent);
+      } catch (e) {
+        if (!isCurrent()) return null;
+        _logger.error("Auth: Could not restore the saved session: $e");
+        return false;
+      }
+      result = await _apiService.checkAuthentication();
+      if (!isCurrent()) return null;
+    }
+    if (result == AuthCheck.valid) {
+      _logger.verbose("Auth: User is authenticated");
+      return true;
+    }
+    if (result == AuthCheck.unreachable) {
+      _logger.verbose("Auth: Could not verify token (network), keeping session");
+      return true;
+    }
+
+    _logger.verbose("Auth: token rejected");
+    if (user.password != null) {
+      _logger.verbose("Auth: signing in again with the saved password");
+      try {
+        await _login(user, canCommit: isCurrent);
+        return isCurrent() ? true : null;
+      } catch (e) {
+        if (!isCurrent()) return null;
+        // Only the server refusing the password ends the session. Anything
+        // else (timeout, no connection, 5xx) is retried by the next check.
+        final status = e is DioException ? e.response?.statusCode : null;
+        if (status != 401 && status != 403) {
+          _logger.error("Auth: Could not sign in again, keeping session: $e");
+          return true;
+        }
+        _logger.error("Auth: Saved password rejected: $e");
+      }
+    }
+    _logger.verbose("Auth: signing out");
+    await _apiService.logout();
+    return isCurrent() ? false : null;
   }
 
   Future<User?> loginByQuickConnect(
@@ -84,6 +147,7 @@ class AuthService {
       url,
       code,
       token,
+      canCommit: _replaceSession,
     );
 
     if (user == null) {
@@ -97,7 +161,9 @@ class AuthService {
     return user;
   }
 
-  Future<User> login(User user) async {
+  Future<User> login(User user) => _login(user, canCommit: _replaceSession);
+
+  Future<User> _login(User user, {required bool Function() canCommit}) async {
     final (url, candidates) = await inferServerUrl(user.serverAdress!);
     if (url == null) {
       String error = 'No valid server found on the given url\n'
@@ -111,6 +177,7 @@ class AuthService {
       url,
       user.name!,
       user.password!,
+      canCommit: canCommit,
     );
 
     _databaseService.put(user.id! + user.serverAdress!, user);
@@ -135,6 +202,7 @@ class AuthService {
       await _apiService.ping(user: User(serverAdress: url)) ?? false;
 
   void updateCurrentProfileId(String? profileId) async {
+    _startNewSession();
     if (profileId == null) {
       _databaseService.delete("currentProfileId");
     }
@@ -142,6 +210,7 @@ class AuthService {
   }
 
   Future<void> logout() async {
+    _startNewSession();
     await _apiService.logout();
     _authStateStream.add(false);
   }
@@ -152,9 +221,12 @@ class AuthService {
     profileId ??= currentProfileid();
     _databaseService.delete(profileId!);
     _databaseService.delete("currentProfileId");
+    // A check started since logout() may still hold the deleted profile.
+    _startNewSession();
   }
 
   Future switchProfile(String profileId) async {
+    _startNewSession();
     User? user = _databaseService.get(profileId);
     if (user != null && user.serverAdress != null && user.token != null) {
       if (user.password != null) {
@@ -169,6 +241,11 @@ class AuthService {
       _logger.error(error);
       throw Exception(error);
     }
+  }
+
+  User? savedProfile() {
+    final id = currentProfileid();
+    return id == null ? null : _databaseService.get(id);
   }
 
   String? currentProfileid() {

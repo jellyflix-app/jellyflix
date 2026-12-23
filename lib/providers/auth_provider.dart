@@ -12,8 +12,18 @@ final authProvider = Provider<AuthService>((ref) {
   final apiService = ref.read(apiProvider);
   final databaseService = ref.read(databaseProvider('auth'));
   final logger = ref.read(loggerProvider);
-  return AuthService(
+  final authService = AuthService(
       apiService: apiService, databaseService: databaseService, logger: logger);
+  final sub = apiService.onUnauthorized.listen((_) async {
+    if (ref.read(authStateProvider.notifier).state != AuthState.loggedIn) return;
+    logger.verbose("Auth: token rejected (401) during session");
+    if (await authService.checkAuthentication()) return;
+    logger.verbose("Auth: signing out");
+    ref.read(authStateStreamControllerProvider).add(AuthState.loggedOut);
+    ref.read(authStateProvider.notifier).state = AuthState.loggedOut;
+  });
+  ref.onDispose(sub.cancel);
+  return authService;
 });
 
 final StateProvider authStateProvider = StateProvider<AuthState?>((ref) {
