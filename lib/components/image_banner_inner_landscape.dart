@@ -60,6 +60,9 @@ class ImageBannerInnerLandscape extends HookConsumerWidget {
                       blurHash: items[index].backdropImageTags!.isNotEmpty
                           ? items[index].imageBlurHashes?.backdrop?.values.first
                           : items[index].imageBlurHashes?.primary?.values.first,
+                      tag: items[index].backdropImageTags!.isNotEmpty
+                          ? items[index].backdropImageTags!.first
+                          : items[index].imageTags?["Primary"],
                     ),
                   ),
                 ),

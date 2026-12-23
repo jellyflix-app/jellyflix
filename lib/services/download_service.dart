@@ -584,7 +584,7 @@ class DownloadService {
     var imagePath = "$itemDirectory${Platform.pathSeparator}image.jpg";
     try {
       await _dio.download(
-        _api.getImageUrl(itemId, ImageType.backdrop),
+        _api.getImageUrl(itemId, ImageType.backdrop, maxWidth: 1920),
         imagePath,
       );
     } on DioException catch (e) {
@@ -594,7 +594,7 @@ class DownloadService {
       }
       try {
         await _dio.download(
-          _api.getImageUrl(itemId, ImageType.primary),
+          _api.getImageUrl(itemId, ImageType.primary, maxWidth: 1920),
           imagePath,
         );
       } on DioException catch (e) {

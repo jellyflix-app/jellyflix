@@ -56,7 +56,8 @@ class EpisodeListTile extends HookConsumerWidget {
       leading: JellyfinImage(
           id: episode.id!,
           type: ImageType.primary,
-          blurHash: episode.imageBlurHashes?.primary?[episode.id!]),
+          blurHash: episode.imageBlurHashes?.primary?[episode.id!],
+          tag: episode.imageTags?["Primary"]),
       onTap: () async {
         var playbackInfo =
             await ref.read(streamPlayerHelperProvider(episode.id!).future);

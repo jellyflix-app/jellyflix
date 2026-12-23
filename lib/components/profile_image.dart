@@ -16,7 +16,8 @@ class ProfileImage extends ConsumerWidget {
       width: double.infinity,
       fit: BoxFit.cover,
       imageUrl:
-          "${currentUser?.serverAdress}/Users/${currentUser?.id}/Images/Profile",
+          "${currentUser?.serverAdress}/Users/${currentUser?.id}/Images/Profile?fillWidth=400&fillHeight=400&quality=90",
+      memCacheWidth: 400,
       placeholder: (context, url) {
         return const ProfilePlaceholderImage();
       },

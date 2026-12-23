@@ -222,8 +222,40 @@ class ApiService {
     return response.data!;
   }
 
-  String getImageUrl(String id, ImageType type) {
-    return "${_user!.serverAdress}/Items/$id/Images/${type.name}";
+  /// Builds the URL of an item image.
+  ///
+  /// Without size parameters Jellyfin serves the original file, which can be
+  /// several megabytes (e.g. 5K posters). Pass [fillWidth] and [fillHeight]
+  /// (cover semantics, both are required by the server) or [maxWidth] /
+  /// [maxHeight] so the server scales the image down before sending it.
+  /// [tag] identifies the image version and lets the server send long-lived
+  /// cache headers.
+  String getImageUrl(
+    String id,
+    ImageType type, {
+    int? fillWidth,
+    int? fillHeight,
+    int? maxWidth,
+    int? maxHeight,
+    int? quality,
+    String? tag,
+  }) {
+    final base = "${_user!.serverAdress}/Items/$id/Images/${type.name}";
+    final isResized =
+        fillWidth != null ||
+        fillHeight != null ||
+        maxWidth != null ||
+        maxHeight != null;
+    final params = <String, String>{
+      if (fillWidth != null) "fillWidth": "$fillWidth",
+      if (fillHeight != null) "fillHeight": "$fillHeight",
+      if (maxWidth != null) "maxWidth": "$maxWidth",
+      if (maxHeight != null) "maxHeight": "$maxHeight",
+      if (quality != null || isResized) "quality": "${quality ?? 90}",
+      if (tag != null) "tag": tag,
+    };
+    if (params.isEmpty) return base;
+    return "$base?${Uri(queryParameters: params).query}";
   }
 
   Future<List<BaseItemDto>> getContinueWatching({String? parentId}) async {

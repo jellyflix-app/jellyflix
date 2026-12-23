@@ -51,7 +51,10 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
                     id: items[index].id!,
                     type: items[index].backdropImageTags!.isNotEmpty
                         ? ImageType.backdrop
-                        : ImageType.primary),
+                        : ImageType.primary,
+                    tag: items[index].backdropImageTags!.isNotEmpty
+                        ? items[index].backdropImageTags!.first
+                        : items[index].imageTags?["Primary"]),
                 Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
