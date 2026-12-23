@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:jellyflix/models/user.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jellyflix/navigation/app_router.dart';
 import 'package:jellyflix/services/device_info_service.dart';
 import 'package:jellyflix/services/jfx_logger.dart';
@@ -53,7 +53,7 @@ class ApiService {
       sendTimeout: const Duration(seconds: 5),
     )));
 
-    var response = await _jellyfinApi!.getUserApi().authenticateUserByName(
+    var response = await _jellyfinApi!.getAuthenticationApi().authenticateUserByName(
         authenticateUserByName: AuthenticateUserByName((b) => b
           ..username = username
           ..pw = pw),
@@ -103,7 +103,7 @@ class ApiService {
     )));
 
     var response = await _jellyfinApi!
-        .getQuickConnectApi()
+        .getAuthenticationApi()
         .initiateQuickConnect(headers: headers);
 
     if (response.statusCode != 200) {
@@ -120,13 +120,13 @@ class ApiService {
 
     while (!token.isCancelled) {
       var stateResponse = await _jellyfinApi
-          ?.getQuickConnectApi()
+          ?.getAuthenticationApi()
           .getQuickConnectState(
               secret: response.data!.secret!, cancelToken: token);
 
       if (stateResponse?.data?.authenticated == true) {
         var response =
-            await _jellyfinApi?.getUserApi().authenticateWithQuickConnect(
+            await _jellyfinApi?.getAuthenticationApi().authenticateWithQuickConnect(
                   quickConnectDto: QuickConnectDto(
                       (b) => b..secret = stateResponse!.data!.secret),
                   headers: headers,
@@ -178,7 +178,7 @@ class ApiService {
   }
 
   Future<BaseItemDto> getItemDetails(String id) async {
-    var response = await _jellyfinApi!.getUserLibraryApi().getItem(
+    var response = await _jellyfinApi!.getLibraryApi().getItem(
           userId: _user!.id!,
           itemId: id,
           headers: headers,
@@ -191,7 +191,7 @@ class ApiService {
   }
 
   Future<List<BaseItemDto>> getContinueWatching({String? parentId}) async {
-    var response = await _jellyfinApi!.getItemsApi().getResumeItems(
+    var response = await _jellyfinApi!.getLibraryApi().getResumeItems(
         userId: _user!.id!,
         parentId: parentId,
         headers: headers,
@@ -218,7 +218,7 @@ class ApiService {
     }
 
     for (var id in movieCollectionIds) {
-      var response = await _jellyfinApi!.getUserLibraryApi().getLatestMedia(
+      var response = await _jellyfinApi!.getLibraryApi().getLatestMedia(
           userId: _user!.id!,
           parentId: id,
           headers: headers,
@@ -233,7 +233,7 @@ class ApiService {
 
   Future<List<BaseItemDto>> getMediaFolders() async {
     var response = await _jellyfinApi!
-        .getUserViewsApi()
+        .getUserViewApi()
         .getUserViews(userId: _user!.id!, headers: headers);
     // keep only video folders
     var folders = response.data!.items!.where((element) {
@@ -245,7 +245,7 @@ class ApiService {
   }
 
   Future<List<BaseItemDto>> getEpisodes(String id) async {
-    var response = await _jellyfinApi!.getTvShowsApi().getEpisodes(
+    var response = await _jellyfinApi!.getShowApi().getEpisodes(
         userId: _user!.id!,
         seriesId: id,
         headers: headers,
@@ -270,7 +270,7 @@ class ApiService {
         ? null
         : BuiltList<String>.from(genreIds.map((e) => e.id!));
     try {
-      var response = await _jellyfinApi!.getItemsApi().getItems(
+      var response = await _jellyfinApi!.getLibraryApi().getItems(
             userId: _user!.id!,
             headers: headers,
             genreIds: ids,
@@ -312,7 +312,7 @@ class ApiService {
 
   Future<List<BaseItemDto>> getGenres(
       {List<BaseItemKind>? includeItemTypes}) async {
-    var response = await _jellyfinApi!.getGenresApi().getGenres(
+    var response = await _jellyfinApi!.getGenreApi().getGenres(
           userId: _user!.id!,
           headers: headers,
           includeItemTypes: (includeItemTypes ??
@@ -345,6 +345,7 @@ class ApiService {
     int? subtitleStreamIndex,
     int? maxStreamingBitrate,
     int? startTimeTicks,
+    bool forDownload = false,
   }) async {
     Response<PlaybackInfoResponse> response = await postPlaybackInfoRequest(
         itemId,
@@ -352,32 +353,79 @@ class ApiService {
         audioStreamIndex,
         subtitleStreamIndex,
         startTimeTicks,
-        false);
+        false,
+        forDownload: forDownload);
 
     if ((response.data!.mediaSources!.toList().first.supportsDirectStream ==
             false) &&
         response.data!.mediaSources!.first.supportsTranscoding == true) {
       if (response.data!.mediaSources!.first.transcodingUrl == null) {
         response = await postPlaybackInfoRequest(itemId, maxStreamingBitrate,
-            audioStreamIndex, subtitleStreamIndex, startTimeTicks, true);
+            audioStreamIndex, subtitleStreamIndex, startTimeTicks, true,
+            forDownload: forDownload);
       }
     }
     return response.data!;
   }
 
+  /// Whether [source] should be played straight from its remote [Path]
+  /// instead of through our server's /Videos/.../stream endpoint.
+  ///
+  /// A MediaSource can be marked IsRemote with an http(s) Path on a
+  /// third-party host the server has no local copy of (live TV, channel
+  /// plugins, gateway servers). jellyfin-web plays such a Path directly.
+  /// We only do so when the server did not hand us a transcode: a
+  /// TranscodingUrl means the server wants to adapt the stream (bitrate
+  /// limit, audio or subtitle selection), which the raw Path cannot do.
+  bool _isRemoteDirectPlay(MediaSourceInfo source) {
+    final path = source.path;
+    return source.supportsDirectPlay == true &&
+        source.isRemote == true &&
+        source.protocol == MediaProtocol.http &&
+        source.transcodingUrl == null &&
+        path != null &&
+        (path.startsWith("http://") || path.startsWith("https://"));
+  }
+
   String getStreamUrl(PlaybackInfoResponse playbackInfo) {
-    if (playbackInfo.mediaSources!.first.supportsDirectStream == true) {
+    final source = playbackInfo.mediaSources!.first;
+    if (_isRemoteDirectPlay(source)) {
+      _logger.info("Stream url (direct remote): ${source.path}");
+      return source.path!;
+    }
+    if (source.supportsDirectStream == true) {
       String url =
-          "${_user!.serverAdress}/Videos/${playbackInfo.mediaSources!.first.id}/stream.${playbackInfo.mediaSources!.first.container}?mediaSourceId=${playbackInfo.mediaSources!.first.id}&AudioStreamIndex=${playbackInfo.mediaSources!.first.defaultAudioStreamIndex!}&SubtitleStreamIndex=${playbackInfo.mediaSources!.first.defaultSubtitleStreamIndex ?? -1}&Static=true";
+          "${_user!.serverAdress}/Videos/${source.id}/stream.${source.container}?mediaSourceId=${source.id}&AudioStreamIndex=${source.defaultAudioStreamIndex!}&SubtitleStreamIndex=${source.defaultSubtitleStreamIndex ?? -1}&Static=true";
       _logger.info("Stream url: $url");
       return url;
-    } else if (playbackInfo.mediaSources!.first.supportsTranscoding == true) {
-      String url =
-          "${_user!.serverAdress}${playbackInfo.mediaSources!.first.transcodingUrl}";
+    } else if (source.supportsTranscoding == true) {
+      String url = "${_user!.serverAdress}${source.transcodingUrl}";
       _logger.info("Stream url: $url");
       return url;
     }
     throw Exception("Couldn't get stream url");
+  }
+
+  /// HTTP headers for opening the URL [getStreamUrl] returns for
+  /// [playbackInfo].
+  ///
+  /// Server URLs get our Jellyfin headers (Authorization, ...). A remote
+  /// Path is a third-party host: it must never see our token, but it gets
+  /// the source's RequiredHttpHeaders, which the server would otherwise
+  /// have added when proxying the stream.
+  Map<String, String> getStreamHeaders(PlaybackInfoResponse playbackInfo) {
+    final source = playbackInfo.mediaSources!.first;
+    if (!_isRemoteDirectPlay(source)) {
+      return headers;
+    }
+    final required = source.requiredHttpHeaders;
+    if (required == null) {
+      return const <String, String>{};
+    }
+    return {
+      for (final entry in required.entries)
+        if (entry.value != null) entry.key: entry.value!,
+    };
   }
 
   Future<Response<PlaybackInfoResponse>> postPlaybackInfoRequest(
@@ -386,20 +434,36 @@ class ApiService {
       int? audioStreamIndex,
       int? subtitleStreamIndex,
       int? startTimeTicks,
-      bool forceTranscoding) async {
+      bool forceTranscoding,
+      {bool forDownload = false}) async {
     var deviceProfile = DeviceProfileBuilder();
     deviceProfile.directPlayProfiles = ListBuilder([
       DirectPlayProfile((b) => b..type = DlnaProfileType.video),
     ]);
     deviceProfile.transcodingProfiles = ListBuilder<TranscodingProfile>([
-      TranscodingProfile(
-        (b) => b
-          ..container = "ts"
-          ..type = DlnaProfileType.video
-          ..audioCodec = "aac,ac3,eac3"
-          ..videoCodec = "h264,hevc"
-          ..protocol = MediaStreamProtocol.hls,
-      )
+      forDownload
+          // Downloads use a progressive transcode into a single Matroska file:
+          // one long HTTP response that the server encodes linearly. Unlike
+          // HLS it doesn't depend on segment requests to keep the job alive,
+          // and it can embed the selected audio and subtitle track.
+          ? TranscodingProfile(
+              (b) => b
+                ..container = "mkv"
+                ..type = DlnaProfileType.video
+                ..audioCodec = "aac,ac3,eac3"
+                ..videoCodec = "h264,hevc"
+                ..protocol = MediaStreamProtocol.http
+                // a guessed Content-Length would truncate or break the file
+                ..estimateContentLength = false,
+            )
+          : TranscodingProfile(
+              (b) => b
+                ..container = "ts"
+                ..type = DlnaProfileType.video
+                ..audioCodec = "aac,ac3,eac3"
+                ..videoCodec = "h264,hevc"
+                ..protocol = MediaStreamProtocol.hls,
+            )
     ]);
 
     deviceProfile.containerProfiles = ListBuilder<ContainerProfile>([]);
@@ -471,14 +535,28 @@ class ApiService {
             ..deviceProfile = deviceProfile),
         );
 
-    playbackInfo = response.data;
+    // Download requests must not replace the info of the item that is
+    // currently playing (used to report playback progress and stop).
+    if (!forDownload) {
+      playbackInfo = response.data;
+    }
     return response;
+  }
+
+  /// Stops the server-side transcoding job of a play session.
+  Future<void> stopActiveEncoding(
+      {required String deviceId, required String playSessionId}) async {
+    await Dio().delete(
+      "${_user!.serverAdress}/Videos/ActiveEncodings",
+      queryParameters: {"deviceId": deviceId, "playSessionId": playSessionId},
+      options: Options(headers: headers),
+    );
   }
 
   Future<int> authorizeQuickConnect(String secret) async {
     try {
       var response =
-          await _jellyfinApi!.getQuickConnectApi().authorizeQuickConnect(
+          await _jellyfinApi!.getAuthenticationApi().authorizeQuickConnect(
                 code: secret,
                 headers: headers,
               );
@@ -487,8 +565,8 @@ class ApiService {
       } else {
         return 400;
       }
-    } on DioException catch (_) {
-      return _.response!.statusCode ?? 400;
+    } on DioException catch (error) {
+      return error.response!.statusCode ?? 400;
     }
   }
 
@@ -581,7 +659,7 @@ class ApiService {
   }
 
   Future<void> reportStartPlayback(int positionTicks) async {
-    await _jellyfinApi!.getPlaystateApi().reportPlaybackStart(
+    await _jellyfinApi!.getSessionApi().reportPlaybackStart(
         headers: headers,
         playbackStartInfo: PlaybackStartInfo((b) => b
           ..itemId = playbackInfo!.mediaSources!.first.id!
@@ -598,7 +676,7 @@ class ApiService {
 
   Future<void> reportPlaybackProgress(int positionTicks,
       {int? audioStreamIndex, int? subtitleStreamIndex}) async {
-    await _jellyfinApi!.getPlaystateApi().reportPlaybackProgress(
+    await _jellyfinApi!.getSessionApi().reportPlaybackProgress(
         headers: headers,
         playbackProgressInfo: PlaybackProgressInfo((b) => b
           ..itemId = playbackInfo!.mediaSources!.first.id!
@@ -613,7 +691,7 @@ class ApiService {
 
   reportStopPlayback(int positionTicks,
       {String? itemId, String? playSessionId}) async {
-    await _jellyfinApi!.getPlaystateApi().reportPlaybackStopped(
+    await _jellyfinApi!.getSessionApi().reportPlaybackStopped(
         headers: headers,
         playbackStopInfo: PlaybackStopInfo((b) => b
           ..itemId = itemId ?? playbackInfo?.mediaSources?.first.id
@@ -625,13 +703,12 @@ class ApiService {
   Future<List<BaseItemDto>> getNextUpEpisode({String? seriesId}) async {
     try {
       Response<BaseItemDtoQueryResult> response = await _jellyfinApi!
-          .getTvShowsApi()
+          .getShowApi()
           .getNextUp(
               headers: headers,
               seriesId: seriesId,
               enableTotalRecordCount: false,
-              userId: _user!.id!,
-              disableFirstEpisode: true);
+              userId: _user!.id!);
       return response.data!.items!.toList();
     } catch (e) {
       return [];
@@ -675,7 +752,7 @@ class ApiService {
   }
 
   Future<List<BaseItemDto>> getPlaylistItems(String playlistId) async {
-    var response = await _jellyfinApi!.getPlaylistsApi().getPlaylistItems(
+    var response = await _jellyfinApi!.getPlaylistApi().getPlaylistItems(
           headers: headers,
           userId: _user!.id!,
           playlistId: playlistId,
@@ -685,7 +762,7 @@ class ApiService {
 
   Future<String> getWatchlistId() async {
     var views = await _jellyfinApi!
-        .getUserViewsApi()
+        .getUserViewApi()
         .getUserViews(userId: _user!.id!, headers: headers);
     // firstWhere views name == playlist
     Response<BaseItemDtoQueryResult>? playlist;
@@ -698,7 +775,7 @@ class ApiService {
         }
 
         // filter playlist by name
-        playlist = await _jellyfinApi!.getItemsApi().getItems(
+        playlist = await _jellyfinApi!.getLibraryApi().getItems(
               userId: _user!.id!,
               headers: headers,
               includeItemTypes: BuiltList<BaseItemKind>(
@@ -717,7 +794,7 @@ class ApiService {
       return playlist.data!.items!.first.id!;
     } else {
       // create watchlist playlist
-      var playlistResult = await _jellyfinApi!.getPlaylistsApi().createPlaylist(
+      var playlistResult = await _jellyfinApi!.getPlaylistApi().createPlaylist(
             headers: headers,
             createPlaylistDto: CreatePlaylistDto(
               (b) => b
@@ -742,7 +819,7 @@ class ApiService {
   Future<void> updateWatchlist(String itemId, bool add) async {
     String watchlistId = await getWatchlistId();
     if (add) {
-      await _jellyfinApi!.getPlaylistsApi().addItemToPlaylist(
+      await _jellyfinApi!.getPlaylistApi().addItemToPlaylist(
           headers: headers,
           userId: _user!.id!,
           playlistId: watchlistId,
@@ -754,7 +831,7 @@ class ApiService {
             return element.id! == itemId;
           }).playlistItemId ??
           "";
-      await _jellyfinApi!.getPlaylistsApi().removeItemFromPlaylist(
+      await _jellyfinApi!.getPlaylistApi().removeItemFromPlaylist(
             headers: headers,
             playlistId: watchlistId,
             entryIds: [playlistItemId].toBuiltList(),
@@ -775,7 +852,7 @@ class ApiService {
 
     List<RecommendationDto> recommendations = [];
     for (String folderId in movieCollectionIds) {
-      var response = await _jellyfinApi!.getMoviesApi().getMovieRecommendations(
+      var response = await _jellyfinApi!.getMovieApi().getMovieRecommendations(
             userId: _user!.id!,
             headers: headers,
             parentId: folderId,
@@ -810,12 +887,58 @@ class ApiService {
       {required String itemId, required bool played}) async {
     if (played) {
       await _jellyfinApi!
-          .getPlaystateApi()
+          .getUserDataApi()
           .markPlayedItem(userId: _user!.id!, itemId: itemId, headers: headers);
     } else {
-      await _jellyfinApi!.getPlaystateApi().markUnplayedItem(
+      await _jellyfinApi!.getUserDataApi().markUnplayedItem(
           userId: _user!.id!, itemId: itemId, headers: headers);
     }
+  }
+
+  /// Fetches the Jellyfin user setting that controls whether episode thumbnails
+  /// are shown instead of the series poster in Continue Watching / Next Up.
+  Future<bool> getUseEpisodeImagesInNextUpAndResume() async {
+    try {
+      final response =
+          await _jellyfinApi!.getDisplayPreferenceApi().getDisplayPreferences(
+                displayPreferencesId: 'usersettings',
+                client: 'emby',
+                userId: _user!.id!,
+                headers: headers,
+              );
+      print(response.data);
+      print("bla");
+      print(response.data?.customPrefs);
+
+      final value =
+          response.data?.customPrefs?['useEpisodeImagesInNextUpAndResume'];
+      return value == 'true';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Saves the Jellyfin user setting that controls whether episode thumbnails
+  /// are shown instead of the series poster in Continue Watching / Next Up.
+  Future<void> setUseEpisodeImagesInNextUpAndResume(bool value) async {
+    final response =
+        await _jellyfinApi!.getDisplayPreferenceApi().getDisplayPreferences(
+              displayPreferencesId: 'usersettings',
+              client: 'emby',
+              userId: _user!.id!,
+              headers: headers,
+            );
+    final prefs = response.data!;
+    final updated = prefs.rebuild((b) {
+      b.customPrefs['useEpisodeImagesInNextUpAndResume'] = value.toString();
+    });
+    await _jellyfinApi!.getDisplayPreferenceApi().updateDisplayPreferences(
+          displayPreferencesId: 'usersettings',
+          client: 'emby',
+          displayPreferencesDto: updated,
+          userId: _user!.id!,
+          headers: headers,
+        );
   }
 
   Future<bool?> ping({User? user}) async {

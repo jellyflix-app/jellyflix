@@ -27,6 +27,9 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.fvm/
+/coverage/
+/android/build/
 .flutter-plugins
 .flutter-plugins-dependencies
 .pub-cache/
@@ -49,3 +52,5 @@ app.*.map.json
 
 # ignore generated l10n files
 lib/l10n/generated
+
+/android/app/.cxx

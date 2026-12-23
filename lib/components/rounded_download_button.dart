@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -55,11 +55,16 @@ class RoundedDownloadButton extends HookConsumerWidget {
             int subtitleCount = downloadInfo.mediaSources![0].mediaStreams!
                 .where((element) =>
                     element.type == MediaStreamType.subtitle &&
-                    element.deliveryMethod == SubtitleDeliveryMethod.external_)
+                    // a transcode can include any subtitle, an original file
+                    // only gets external ones added
+                    (downloadInfo.mediaSources!.first.transcodingUrl != null ||
+                        element.deliveryMethod ==
+                            SubtitleDeliveryMethod.external_))
                 .length;
 
             if (context.mounted && (audioCount > 1 || subtitleCount > 0)) {
-              (int?, int?) selectedSettings = await showDialog(
+              // null when the dialog is dismissed by tapping outside
+              (int?, int?)? selectedSettings = await showDialog<(int?, int?)>(
                 context: context,
                 builder: (context) {
                   return DownloadSettingsDialog(
@@ -67,7 +72,9 @@ class RoundedDownloadButton extends HookConsumerWidget {
                   );
                 },
               );
-              if (selectedSettings.$1 == null && selectedSettings.$2 == null) {
+              if (selectedSettings == null ||
+                  (selectedSettings.$1 == null &&
+                      selectedSettings.$2 == null)) {
                 return;
               }
 

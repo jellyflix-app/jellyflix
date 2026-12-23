@@ -1,0 +1,201 @@
+{
+    "continueWatching": "繼續觀看",
+    "recentlyAddedMovies": "最新的電影",
+    "recentlyAddedShows": "最新的影集",
+    "yourWatchlist": "稍後觀看",
+    "top10inYourLibrary": "熱門前10",
+    "similarToWatchHistory": "猜你喜歡",
+    "becauseYouWatched": "因為你看過 {title}",
+    "becauseYouLiked": "因為你喜歡 {title}",
+    "@becauseYouLiked": {
+        "placeholders": {
+            "title": {
+                "type": "String",
+                "example": "Forrest Gump"
+            }
+        }
+    },
+    "directedBy": "由 {director} 執導",
+    "@directedBy": {
+        "placeholders": {
+            "director": {
+                "type": "String",
+                "example": "Robert Zemeckis"
+            }
+        }
+    },
+    "starring": "由 {actor} 主演",
+    "@starring": {
+        "placeholders": {
+            "actor": {
+                "type": "String",
+                "example": "Tom Hanks"
+            }
+        }
+    },
+    "recommendedForYou": "專屬推薦",
+    "moreInfo": "更多內容",
+    "search": "搜尋",
+    "startTypingSearch": "輸入文字以開始搜尋",
+    "genre": "類型",
+    "all": "全部",
+    "filter": "篩選",
+    "none": "無",
+    "order": "排序方式",
+    "ascending": "遞增",
+    "descending": "遞減",
+    "sort": "排序依",
+    "name": "名稱",
+    "premiereDate": "首映日期",
+    "random": "隨機",
+    "play": "播放",
+    "unplayed": "未播放",
+    "played": "已播放",
+    "favorites": "收藏",
+    "liked": "喜歡",
+    "changeProfile": "切換使用者",
+    "logout": "登出",
+    "about": "關於",
+    "scanLibrary": "掃描媒體庫",
+    "scanStarted": "掃描已開始",
+    "quickConnect": "快速連接",
+    "quickConnectDescription": "請輸入裝置上顯示的代號",
+    "quickConnectError401": "請確認您是否連結到正確的伺服器？",
+    "quickConnectError404": "無效的代號",
+    "quickConnectErrorUnknown": "發生錯誤",
+    "useQuickConnect": "使用「快速連接」登入",
+    "connect": "連接",
+    "code": "代號",
+    "writers": "編劇",
+    "directors": "導演",
+    "genres": "類型",
+    "cast": "演員名單",
+    "episodes": "劇集",
+    "season": "季",
+    "addedToWatchlist": "加入稍後觀看",
+    "removedFromWatchlist": "已從稍後觀看中移除",
+    "noItemsFound": "找不到相關項目",
+    "noResultsFound": "找不到結果",
+    "movies": "電影",
+    "series": "影集",
+    "collections": "系列合集",
+    "na": "N/A",
+    "addProfile": "新增使用者",
+    "appSubtitle": "又一個 Jellyfin 客戶端",
+    "serverAddress": "伺服器位址",
+    "loginWithPassword": "密碼",
+    "loginWithQuickConnect": "快速連接",
+    "login": "登入",
+    "username": "使用者名稱",
+    "password": "密碼",
+    "emptyAddress": "伺服器位址不能為空",
+    "emptyUsername": "使用者名稱不能為空",
+    "emptyPassword": "密碼不能為空",
+    "emptyFields": "請填寫以下欄位",
+    "errorConnectingToServer": "無法連線至伺服器",
+    "library": "媒體庫",
+    "profile": "使用者",
+    "webDemoNote": "這是 Jellyflix 的示範版本。如欲使用，請輸入以下登入資訊：\n\n伺服器位址： https://demo.jellyfin.org/stable\n使用者名稱： demo\n密碼： (請留空) \n\n",
+    "quality": "播放品質",
+    "audio": "音訊",
+    "subtitles": "字幕",
+    "settings": "設定",
+    "home": "首頁",
+    "markAsPlayed": "標記為已播放",
+    "markAsUnplayed": "標記為未播放",
+    "couldNotOpenTrailer": "無法開啟預告片",
+    "watchTrailer": "觀看預告",
+    "showsMaybeMissed": "您可能錯過的精采影集",
+    "highestRatedShows": "高分好評影集",
+    "moviesMaybeMissed": "您可能錯過的精采電影",
+    "highesRatedMovies": "高分好評電影",
+    "minutes": "{count} 分鐘",
+    "@minutes": {
+        "placeholders": {
+            "count": {
+                "type": "int",
+                "example": "50"
+            }
+        }
+    },
+    "similar": "類似",
+    "downloads": "下載",
+    "download": "下載",
+    "noDownloads": "尚未下載任何內容",
+    "resumeDownload": "恢復下載",
+    "deleteDownload": "刪除下載內容",
+    "removedDownload": "已移除下載內容",
+    "startedDownload": "開始下載影片",
+    "cancelDownload": "取消下載",
+    "cancelAndRemoveAllDownloads": "取消並移除所有下載內容",
+    "downloaded": "已下載",
+    "cancel": "取消",
+    "save": "保存",
+    "setAudioAndSubtitleLanguage": "設定音訊和字幕語言",
+    "setLocalDownloadBitrate": "設定離線下載碼率",
+    "allDownloadsRemoved": "已移除所有下載內容",
+    "maxDownloadBitrateText": "設定離線下載的最高碼率。",
+    "downloadApproxFilesize": "播放 1 小時約佔用 {size} GB",
+    "@downloadApproxFilesize": {
+        "placeholders": {
+            "size": {
+                "type": "String",
+                "example": "1.5"
+            }
+        }
+    },
+    "resumedDownload": "已恢復下載",
+    "canceledDownload": "已取消下載",
+    "details": "詳細資訊",
+    "showMore": "顯示更多",
+    "showLess": "顯示更少",
+    "offlineNotice": "您已離線",
+    "disableImageCaching": "停用圖片快取",
+    "restartApp": "重啟應用程式",
+    "restartAppDescription": "請重新啟動應用程式以套用變更。",
+    "ok": "確定",
+    "selectProfile": "選擇使用者",
+    "ends": "於 {date} 結束",
+    "@ends": {
+        "placeholders": {
+            "date": {
+                "type": "String",
+                "example": "21:30"
+            }
+        }
+    },
+    "disableWatchlist": "禁用稍後觀看",
+    "top10": "Top {count}",
+    "@top10": {
+        "placeholders": {
+            "count": {
+                "type": "int",
+                "example": "10"
+            }
+        }
+    },
+    "couldNotResumeDownload": "無法繼續下載！",
+    "deletePlaylistNotice": "若不再需要，請從伺服器刪除此播放列表，以防止資料損毀。",
+    "info": "資訊",
+    "showPrimaryForEpisodes": "在「繼續觀看」中使用橫式劇照取代海報",
+    "storagePermission": "未獲得儲存權限",
+    "audioPermission": "未獲得音訊存取權限",
+    "videoPermission": "未獲得影片存取權限",
+    "errorMessage400": "伺服器無法解析此請求。若您有使用代理伺服器，請檢查其設定。",
+    "errorMessage401": "使用者名稱或密碼可能不正確。",
+    "errorMessage403": "伺服器目前正封鎖來自此裝置的請求。這通常表示該裝置已被禁封，請聯絡您的管理員以解決此問題。",
+    "errorMessageUnknown": "發生了未知錯誤。",
+    "selectedItems": "個選取項目",
+    "reset": "重設",
+    "apply": "套用",
+    "enableLogging": "啟用日誌記錄",
+    "logExported": "日誌已匯出至下載資料夾",
+    "appName": "Jellyflix",
+    "customMpvConfig": "自定義 MPV 設定",
+    "customMpvConfigDescription": "配置自定義 MPV 播放器選項。每行輸入一個選項，格式如下：option=value",
+    "resetToDefault": "重設為預設值",
+    "mpvConfigTitle": "MPV 配置",
+    "mpvConfigResetConfirm": "確定要將 MPV 配置重設為預設值嗎？",
+    "mpvConfigResetDescription": "這將會恢復預設的 MPV 配置設定。",
+    "goBack": "返回"
+}

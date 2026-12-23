@@ -148,6 +148,15 @@
     "cancelAndRemoveAllDownloads": "Cancel and remove all Downloads",
     "downloaded": "Downloaded",
     "couldNotResumeDownload": "Couldn't resume Download!",
+    "downloadInProgress": "Downloading…",
+    "downloadFailed": "Download failed",
+    "notEnoughStorage": "Not enough storage: about {required} GB needed, {available} GB free",
+    "@notEnoughStorage": {
+        "placeholders": {
+            "required": {"type": "String"},
+            "available": {"type": "String"}
+        }
+    },
     "allDownloadsRemoved": "All Downloads removed",
     "cancel": "Cancel",
     "save": "Save",
@@ -199,5 +208,12 @@
     "apply": "Apply",
     "enableLogging": "Enable Logging",
     "logExported": "Log exported to downloads",
-    "appName": "Jellyflix"
+    "appName": "Jellyflix",
+    "customMpvConfig": "Custom MPV Config",
+    "customMpvConfigDescription": "Configure custom MPV player options. One option per line in the format: option=value",
+    "resetToDefault": "Reset to Default",
+    "mpvConfigTitle": "MPV Configuration",
+    "mpvConfigResetConfirm": "Reset MPV configuration to default?",
+    "mpvConfigResetDescription": "This will restore the default MPV configuration settings.",
+    "goBack": "Go Back"
 }

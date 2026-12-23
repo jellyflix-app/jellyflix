@@ -1,5 +1,5 @@
 import 'package:filter_list/filter_list.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:tentacle/tentacle.dart';
 

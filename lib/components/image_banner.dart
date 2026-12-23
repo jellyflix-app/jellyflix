@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/components/image_banner_inner_landscape.dart';
@@ -53,11 +54,15 @@ class ImageBanner extends StatefulHookConsumerWidget {
   final List<BaseItemDto> items;
   final Duration scrollInterval;
   final double? height;
+  final String parentPath;
+  final bool requestInitialFocus;
 
   const ImageBanner(
       {super.key,
       required this.items,
+      required this.parentPath,
       this.height = 500,
+      this.requestInitialFocus = false,
       this.scrollInterval = const Duration(seconds: 5)});
   @override
   ImageBannerState createState() => ImageBannerState();
@@ -65,6 +70,7 @@ class ImageBanner extends StatefulHookConsumerWidget {
 
 class ImageBannerState extends ConsumerState<ImageBanner> {
   final PageController _controller = PageController();
+  final FocusNode _focusNode = FocusNode();
   int _currentPage = 0;
   RestartableTimer? _timer;
   bool hovered = false;
@@ -85,43 +91,127 @@ class ImageBannerState extends ConsumerState<ImageBanner> {
       }
       _timer?.reset();
     });
+
+    // Request initial focus if needed
+    if (widget.requestInitialFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _focusNode.requestFocus();
+      });
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
+  }
+
+  void _navigateLeft() {
+    if (_currentPage > 0) {
+      _currentPage--;
+    } else {
+      // Wrap around to last page
+      _currentPage = widget.items.length - 1;
+    }
+    _controller.animateToPage(_currentPage,
+        duration: const Duration(milliseconds: 350), curve: Curves.easeIn);
+  }
+
+  void _navigateRight() {
+    if (_currentPage < widget.items.length - 1) {
+      _currentPage++;
+    } else {
+      // Wrap around to first page
+      _currentPage = 0;
+    }
+    _controller.animateToPage(_currentPage,
+        duration: const Duration(milliseconds: 350), curve: Curves.easeIn);
+  }
+
+  void _navigateToDetail() {
+    if (widget.items.isEmpty || _currentPage >= widget.items.length) return;
+
+    final item = widget.items[_currentPage];
+    context.pushNamed(widget.parentPath + ScreenPaths.detail, queryParameters: {
+      "id": item.id!,
+    });
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent) {
+      // Only handle if banner itself is focused
+      if (node.hasPrimaryFocus) {
+        if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+          _navigateLeft();
+          return KeyEventResult.handled;
+        } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+          _navigateRight();
+          return KeyEventResult.handled;
+        } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+          // Move focus to next widget (carousel below)
+          FocusScope.of(context).nextFocus();
+          return KeyEventResult.handled;
+        } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+          // Move focus to previous widget
+          FocusScope.of(context).previousFocus();
+          return KeyEventResult.handled;
+        } else if (event.logicalKey == LogicalKeyboardKey.enter ||
+            event.logicalKey == LogicalKeyboardKey.select ||
+            event.logicalKey == LogicalKeyboardKey.space) {
+          // Navigate to detail page (like "More Info" button)
+          _navigateToDetail();
+          return KeyEventResult.handled;
+        }
+      }
+    }
+    return KeyEventResult.ignored;
   }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      return InteractionArea(
-          timerResetCallback: _timer?.reset,
-          setHoveredCallback: (bool value) {
-            setState(() {
-              hovered = value;
-            });
-          },
-          child: MediaQuery.of(context).orientation == Orientation.portrait
-              ? ImageBannerInnerPortrait(
-                  items: widget.items,
-                  height: widget.height,
-                  playButtonPressed: playButtonPressed,
-                  onPressedPlay: onPressedPlay(ref, context),
-                  controller: _controller,
-                  currentPage: _currentPage,
-                  setCurrentPageCallback: (int currentPage) =>
-                      {setState(() => _currentPage = currentPage)})
-              : ImageBannerInnerLandscape(
-                  items: widget.items,
-                  playButtonPressed: playButtonPressed,
-                  onPressedPlay: onPressedPlay(ref, context),
-                  controller: _controller,
-                  currentPage: _currentPage,
-                  setCurrentPageCallback: (int currentPage) =>
-                      {setState(() => _currentPage = currentPage)}));
+      return FocusScope(
+        node: FocusScopeNode(),
+        child: Focus(
+          focusNode: _focusNode,
+          onKeyEvent: _handleKeyEvent,
+          canRequestFocus: true,
+          skipTraversal: false,
+          descendantsAreFocusable: false,
+          child: InteractionArea(
+            timerResetCallback: _timer?.reset,
+            setHoveredCallback: (bool value) {
+              setState(() {
+                hovered = value;
+              });
+            },
+            child: MediaQuery.of(context).orientation == Orientation.portrait
+                ? ImageBannerInnerPortrait(
+                    items: widget.items,
+                    height: widget.height,
+                    playButtonPressed: playButtonPressed,
+                    onPressedPlay: onPressedPlay(ref, context),
+                    controller: _controller,
+                    currentPage: _currentPage,
+                    setCurrentPageCallback: (int currentPage) =>
+                        {setState(() => _currentPage = currentPage)},
+                    parentPath: widget.parentPath,
+                  )
+                : ImageBannerInnerLandscape(
+                    items: widget.items,
+                    playButtonPressed: playButtonPressed,
+                    onPressedPlay: onPressedPlay(ref, context),
+                    controller: _controller,
+                    currentPage: _currentPage,
+                    setCurrentPageCallback: (int currentPage) =>
+                        {setState(() => _currentPage = currentPage)},
+                    parentPath: widget.parentPath,
+                  ),
+          ),
+        ),
+      );
     });
   }
 
@@ -156,11 +246,12 @@ class ImageBannerState extends ConsumerState<ImageBanner> {
       }
       ref.read(streamPlayerHelperProvider(itemId).future).then((playerHelper) {
         if (context.mounted) {
-          context.push(
-            Uri(path: ScreenPaths.player, queryParameters: {
+          context.pushNamed(
+            widget.parentPath + ScreenPaths.player,
+            queryParameters: {
               "startTimeTicks": playbackStartTicks.toString(),
               "title": item.name
-            }).toString(),
+            },
             extra: playerHelper,
           );
           Future.delayed(const Duration(seconds: 1), () {

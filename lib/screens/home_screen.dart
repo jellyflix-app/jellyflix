@@ -9,18 +9,55 @@ import 'package:jellyflix/models/poster_type.dart';
 import 'package:jellyflix/models/screen_paths.dart';
 import 'package:jellyflix/models/skeleton_item.dart';
 import 'package:jellyflix/providers/api_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tentacle/tentacle.dart';
 import 'package:jellyflix/providers/database_provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
+import 'package:jellyflix/models/auth_state.dart';
+import 'package:jellyflix/providers/auth_provider.dart';
+import 'package:jellyflix/providers/display_preferences_provider.dart';
 
 class HomeScreen extends HookConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authStateProvider);
+
+    if (authState != AuthState.loggedIn) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 20),
+              TextButton(
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      Theme.of(context).buttonTheme.colorScheme!.secondary,
+                  foregroundColor:
+                      Theme.of(context).buttonTheme.colorScheme!.onSecondary,
+                ),
+                onPressed: () {
+                  ref.read(authProvider).logout();
+                  context.go(ScreenPaths.login);
+                },
+                child: Text(AppLocalizations.of(context)!.goBack),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Read the Jellyfin server-side setting once per build so the closure below
+    // can reference it synchronously (ref.watch must not be called inside callbacks).
+    final showEpisodeImages =
+        ref.watch(useEpisodeImagesProvider).valueOrNull ?? false;
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -50,7 +87,9 @@ class HomeScreen extends HookConsumerWidget {
                   return Skeletonizer(
                     enabled: !snapshot.hasData,
                     child: ImageBanner(
+                      parentPath: ScreenPaths.home,
                       items: items,
+                      requestInitialFocus: true,
                     ),
                   );
                 }),
@@ -62,16 +101,15 @@ class HomeScreen extends HookConsumerWidget {
               child: FutureItemCarousel(
                 future: ref.read(apiProvider).continueWatchingAndNextUp(),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
                 imageMapping: (BaseItemDto e) {
-                  if (e.type == BaseItemKind.episode &&
-                      ref
-                              .read(databaseProvider("settings"))
-                              .get("showPrimaryForEpisodes") !=
-                          true) {
+                  // Follow the Jellyfin user preference: when false (default),
+                  // show the series poster; when true, show the episode thumbnail.
+                  if (e.type == BaseItemKind.episode && !showEpisodeImages) {
                     return e.seriesId!;
                   } else {
                     return e.id!;
@@ -104,9 +142,10 @@ class HomeScreen extends HookConsumerWidget {
                         startIndex: startIndex,
                         limit: limit),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
                 title: AppLocalizations.of(context)!.recentlyAddedMovies,
                 imageMapping: (e) => e.id!,
@@ -130,9 +169,10 @@ class HomeScreen extends HookConsumerWidget {
                         startIndex: startIndex,
                         limit: limit),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
                 title: AppLocalizations.of(context)!.recentlyAddedShows,
                 imageMapping: (e) => e.id!,
@@ -160,10 +200,10 @@ class HomeScreen extends HookConsumerWidget {
                       ref.read(apiProvider).getWatchlist(),
                   title: AppLocalizations.of(context)!.yourWatchlist,
                   onTap: (index, id) {
-                    context
-                        .push(Uri(path: ScreenPaths.detail, queryParameters: {
-                      "id": id,
-                    }).toString());
+                    context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                        queryParameters: {
+                          "id": id,
+                        });
                   },
                 ),
               ),
@@ -171,9 +211,10 @@ class HomeScreen extends HookConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 10.0),
               child: FutureItemCarousel(
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
                 titleMapping: (e) => e.name!,
                 imageMapping: (e) => e.id!,
@@ -213,9 +254,10 @@ class HomeScreen extends HookConsumerWidget {
                 future: (startIndex, limit) =>
                     ref.read(apiProvider).similarItemsByLastWatched(),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
               ),
             ),
@@ -237,9 +279,10 @@ class HomeScreen extends HookConsumerWidget {
                         startIndex: startIndex,
                         limit: limit),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
               ),
             ),
@@ -261,9 +304,10 @@ class HomeScreen extends HookConsumerWidget {
                         startIndex: startIndex,
                         limit: limit),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
               ),
             ),
@@ -286,9 +330,10 @@ class HomeScreen extends HookConsumerWidget {
                         startIndex: startIndex,
                         limit: limit),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
               ),
             ),
@@ -311,9 +356,10 @@ class HomeScreen extends HookConsumerWidget {
                         startIndex: startIndex,
                         limit: limit),
                 onTap: (index, id) {
-                  context.push(Uri(path: ScreenPaths.detail, queryParameters: {
-                    "id": id,
-                  }).toString());
+                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                      queryParameters: {
+                        "id": id,
+                      });
                 },
               ),
             ),

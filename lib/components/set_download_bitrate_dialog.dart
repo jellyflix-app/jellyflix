@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/models/bitrates.dart';
@@ -26,23 +26,27 @@ class SetDownloadBitrateDialog extends HookConsumerWidget {
           SizedBox(
             height: 250,
             width: 350,
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: BitRates().map.length,
-              itemBuilder: (context, index) {
-                return ListTile(
-                  leading: Radio<int>(
-                      value: BitRates().map.keys.toList()[index],
-                      groupValue: downloadBitrate.value,
-                      onChanged: (value) {
-                        downloadBitrate.value = value!;
-                      }),
-                  title: Text(BitRates().map.values.toList()[index]),
-                  onTap: () {
-                    downloadBitrate.value = BitRates().map.keys.toList()[index];
-                  },
-                );
+            child: RadioGroup<int>(
+              groupValue: downloadBitrate.value,
+              onChanged: (value) {
+                downloadBitrate.value = value!;
               },
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: BitRates().map.length,
+                itemBuilder: (context, index) {
+                  return ListTile(
+                    leading: Radio<int>(
+                      value: BitRates().map.keys.toList()[index],
+                    ),
+                    title: Text(BitRates().map.values.toList()[index]),
+                    onTap: () {
+                      downloadBitrate.value =
+                          BitRates().map.keys.toList()[index];
+                    },
+                  );
+                },
+              ),
             ),
           ),
           Text(AppLocalizations.of(context)!.downloadApproxFilesize(

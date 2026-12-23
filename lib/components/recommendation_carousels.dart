@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/components/item_carousel.dart';
@@ -65,10 +65,10 @@ class RecommendationCarousels extends HookConsumerWidget {
                         .toList(),
                     title: buildTitleString(data[index]),
                     onTap: (carouselIndex) {
-                      context
-                          .push(Uri(path: ScreenPaths.detail, queryParameters: {
-                        "id": data[index].items![carouselIndex].id!,
-                      }).toString());
+                      context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
+                          queryParameters: {
+                            "id": data[index].items![carouselIndex].id!,
+                          });
                     },
                   ),
                 );

@@ -1,0 +1,201 @@
+{
+    "continueWatching": "Pokračovat ve sledování",
+    "recentlyAddedMovies": "Nedávno přidané filmy",
+    "recentlyAddedShows": "Nedávno přidané seriály",
+    "yourWatchlist": "Váš seznam Chci vidět",
+    "top10inYourLibrary": "Top 10 ve vaší knihovně",
+    "similarToWatchHistory": "Podobné vaší historii sledování",
+    "becauseYouWatched": "Protože jste viděli {title}",
+    "becauseYouLiked": "Protože se vám líbil {title}",
+    "@becauseYouLiked": {
+        "placeholders": {
+            "title": {
+                "type": "String",
+                "example": "Forrest Gump"
+            }
+        }
+    },
+    "directedBy": "Režisér {director}",
+    "@directedBy": {
+        "placeholders": {
+            "director": {
+                "type": "String",
+                "example": "Robert Zemeckis"
+            }
+        }
+    },
+    "starring": "Účinkuje {actor}",
+    "@starring": {
+        "placeholders": {
+            "actor": {
+                "type": "String",
+                "example": "Tom Hanks"
+            }
+        }
+    },
+    "recommendedForYou": "Doporučeno pro vás",
+    "play": "Přehrát",
+    "moreInfo": "Další informace",
+    "search": "Hledat",
+    "startTypingSearch": "Začněte psát pro hledání",
+    "genre": "Žánr",
+    "all": "Vše",
+    "filter": "Filtr",
+    "none": "Žádný",
+    "order": "Pořadí",
+    "ascending": "Vzestupně",
+    "descending": "Sestupně",
+    "sort": "Seřadit",
+    "name": "Název",
+    "premiereDate": "Datum premiéry",
+    "random": "Náhodně",
+    "unplayed": "Nepřehráno",
+    "played": "Přehráno",
+    "favorites": "Oblíbené",
+    "liked": "Líbí se mi",
+    "changeProfile": "Změnit profil",
+    "logout": "Odhlásit se",
+    "about": "O aplikaci",
+    "scanLibrary": "Skenovat knihovnu",
+    "scanStarted": "Sken spuštěn",
+    "quickConnect": "Rychlé připojení",
+    "quickConnectDescription": "Zadejte kód zobrazený na vašem zařízení",
+    "quickConnectError401": "Pokoušíte se připojit ke správnému serveru?",
+    "quickConnectError404": "Neplatný kód",
+    "quickConnectErrorUnknown": "Něco se pokazilo",
+    "useQuickConnect": "K přihlášení použít Rychlé připojení",
+    "connect": "Připojit se",
+    "code": "Kód",
+    "writers": "Scénáristé",
+    "directors": "Režiséři",
+    "genres": "Žánry",
+    "cast": "Obsazení",
+    "episodes": "Epizody",
+    "season": "Série",
+    "na": "N/A",
+    "addedToWatchlist": "Přidáno do seznamu Chci vidět",
+    "removedFromWatchlist": "Odebráno ze seznamu Chci vidět",
+    "noItemsFound": "Nenalezeny žádné položky",
+    "noResultsFound": "Nenalezeny žádné výsledky",
+    "movies": "Filmy",
+    "series": "seriál",
+    "collections": "Sbírky",
+    "addProfile": "Přidat profil",
+    "appSubtitle": "Jiný klient Jellyfin",
+    "serverAddress": "Adresa serveru",
+    "loginWithPassword": "Heslo",
+    "loginWithQuickConnect": "Rychlé připojení",
+    "login": "Přihlásit se",
+    "username": "Uživatelské jméno",
+    "password": "Heslo",
+    "emptyAddress": "Prázdná adresa serveru",
+    "emptyUsername": "Prázdné uživatelské jméno",
+    "emptyPassword": "Prázdné heslo",
+    "emptyFields": "Vyplňte prosím následující pole",
+    "errorConnectingToServer": "Chyba při připojování k serveru",
+    "webDemoNote": "Toto je demo verze aplikace Jellyflix. Pro její vyzkoušení použijte následující údaje:\n\nAdresa serveru: https://demo.jellyfin.org/stable\nUživatelské jméno: demo\na prázdné heslo \n\n",
+    "quality": "Kvalita",
+    "audio": "Zvuk",
+    "subtitles": "Titulky",
+    "settings": "Nastavení",
+    "home": "Domů",
+    "library": "Knihovna",
+    "profile": "Profil",
+    "markAsPlayed": "Označit jako přehrané",
+    "markAsUnplayed": "Označit jako nepřehrané",
+    "couldNotOpenTrailer": "Nepodařilo se otevřít upoutávku",
+    "watchTrailer": "Zhlédnout upoutávku",
+    "showsMaybeMissed": "Seriály, které jste možná přehlédli",
+    "moviesMaybeMissed": "Filmy, které jste možná přehlédli",
+    "highesRatedMovies": "Nejlépe hodnocené filmy",
+    "highestRatedShows": "Nejlépe hodnocené seriály",
+    "top10": "Nejlepších {count}",
+    "@top10": {
+        "placeholders": {
+            "count": {
+                "type": "int",
+                "example": "10"
+            }
+        }
+    },
+    "minutes": "{count} min",
+    "@minutes": {
+        "placeholders": {
+            "count": {
+                "type": "int",
+                "example": "50"
+            }
+        }
+    },
+    "similar": "Podobné",
+    "downloads": "Stahování",
+    "download": "Stáhnout",
+    "noDownloads": "Nenalezena žádná stahování",
+    "resumeDownload": "Pokračovat ve stahování",
+    "deleteDownload": "Smazat stahování",
+    "removedDownload": "Stahování smazáno",
+    "startedDownload": "Stahování spuštěno",
+    "cancelDownload": "Zrušit stahování",
+    "cancelAndRemoveAllDownloads": "Zrušit a smazat všechna stahování",
+    "downloaded": "Staženo",
+    "couldNotResumeDownload": "Nepodařilo se pokračovat ve stahování!",
+    "allDownloadsRemoved": "Všechna stahování smazána",
+    "cancel": "Zrušit",
+    "save": "Uložit",
+    "setAudioAndSubtitleLanguage": "Nastavit jazyk zvuku a titulků",
+    "setLocalDownloadBitrate": "Nastavit datový tok stahování",
+    "maxDownloadBitrateText": "Nastavit maximální datový tok pro lokální stahování.",
+    "downloadApproxFilesize": "1 h přehrávání odpovídá zhruba {size} GB",
+    "@downloadApproxFilesize": {
+        "placeholders": {
+            "size": {
+                "type": "String",
+                "example": "1.5"
+            }
+        }
+    },
+    "resumedDownload": "Pokračování ve stahování",
+    "canceledDownload": "Stahování zrušeno",
+    "details": "Podrobnosti",
+    "showMore": "Zobrazit více",
+    "showLess": "Zobrazit méně",
+    "offlineNotice": "Jste offline",
+    "disableImageCaching": "Zakázat ukládání obrázků do mezipaměti",
+    "restartApp": "Restartovat aplikaci",
+    "restartAppDescription": "Pro provedení změn prosím restartujte aplikaci.",
+    "ok": "OK",
+    "selectProfile": "Vybrat profil",
+    "ends": "Končí v {date}",
+    "@ends": {
+        "placeholders": {
+            "date": {
+                "type": "String",
+                "example": "21:30"
+            }
+        }
+    },
+    "disableWatchlist": "Zakázat seznam Chci vidět",
+    "deletePlaylistNotice": "Pro zabránění ztrátě dat prosím odstraňte seznam ze serveru, pokud již není potřeba.",
+    "info": "Informace",
+    "showPrimaryForEpisodes": "V kategorii Pokračovat ve sledování zobrazit primární obrázek namísto plakátu seriálu",
+    "storagePermission": "Oprávnění k úložišti zamítnuto",
+    "audioPermission": "Oprávnění zvuku zamítnuto",
+    "videoPermission": "Oprávnění videa zamítnuto",
+    "errorMessage400": "Server nepochopil požadavek. Pokud používáte proxy, zkontrolujte její nastavení.",
+    "errorMessage401": "Vaše uživatelské jméno nebo heslo možná nejsou správné.",
+    "errorMessage403": "Server blokuje žádosti z tohoto zařízení. To nejspíše znamená, že zařízení bylo zablokováno. Pro vyřešení tohoto problému prosím kontaktujte vašeho správce.",
+    "errorMessageUnknown": "Došlo k neznámé chybě.",
+    "selectedItems": "vybrané položky",
+    "reset": "Resetovat",
+    "apply": "Použít",
+    "enableLogging": "Povolit protokolování",
+    "logExported": "Protokol exportován do stažených",
+    "appName": "Jellyflix",
+    "customMpvConfig": "Vlastní konfigurace MPV",
+    "customMpvConfigDescription": "Nastavit vlastní možnosti přehrávače MPV. Jedna možnost na řádek ve formátu: možnost=hodnota",
+    "resetToDefault": "Resetovat na výchozí",
+    "mpvConfigTitle": "Konfigurace MPV",
+    "mpvConfigResetConfirm": "Resetovat konfiguraci MPV na výchozí hodnoty?",
+    "mpvConfigResetDescription": "Toto obnoví výchozí nastavení konfigurace MPV.",
+    "goBack": "Přejít zpět"
+}

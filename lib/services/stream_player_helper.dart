@@ -8,10 +8,16 @@ import 'package:tentacle/tentacle.dart';
 class StreamPlayerHelper extends PlayerHelper {
   late final ApiService _apiService;
   late int bitrate;
+  Timer? playbackTimer;
 
-  StreamPlayerHelper({required playbackInfo, required apiService})
+  StreamPlayerHelper(
+      {required playbackInfo,
+      required apiService,
+      required logger,
+      String? mpvConfig})
       : _apiService = apiService,
-        super(playbackInfo: playbackInfo) {
+        super(
+            playbackInfo: playbackInfo, logger: logger, mpvConfig: mpvConfig) {
     bitrate = getDefaultBitrate();
     isSubtitleEnabled = subtitle.index != -1;
   }
@@ -147,8 +153,9 @@ class StreamPlayerHelper extends PlayerHelper {
     audioStream = audioStreams.firstWhere((e) => audioStream.index == e.index);
     subtitle = subtitles.firstWhere((e) => subtitle.index == e.index);
     isTranscoding = playbackInfo.mediaSources![0].transcodingUrl != null;
-    await player.open(Media(_apiService.getStreamUrl(playbackInfo),
-        httpHeaders: _apiService.headers,
+    String streamUrl = _apiService.getStreamUrl(playbackInfo);
+    await player.open(Media(streamUrl,
+        httpHeaders: _apiService.getStreamHeaders(playbackInfo),
         start: Duration(milliseconds: player.state.position.inMilliseconds)));
   }
 
@@ -166,10 +173,10 @@ class StreamPlayerHelper extends PlayerHelper {
   }
 
   @override
-  Future<void> initStream(int startTimeTicks, Timer? playbackTimer) async {
+  Future<void> initStream(int startTimeTicks) async {
     String streamUrl = _apiService.getStreamUrl(playbackInfo);
     await player.open(Media(streamUrl,
-        httpHeaders: _apiService.headers,
+        httpHeaders: _apiService.getStreamHeaders(playbackInfo),
         start: Duration(microseconds: startTimeTicks ~/ 10)));
     StreamSubscription? trackStream;
     trackStream = player.stream.tracks.listen((event) {
@@ -200,14 +207,15 @@ class StreamPlayerHelper extends PlayerHelper {
 
   @override
   Future<void> completedPlayback() async {
+    playbackTimer?.cancel();
     await _apiService
         .reportStopPlayback(player.state.position.inMilliseconds * 10000);
   }
 
   @override
-  void backButtonPressed() async {
-    unawaited(_apiService
-        .reportStopPlayback(player.state.position.inMilliseconds * 10000)
-        .then((value) {}));
+  Future<void> backButtonPressed() async {
+    playbackTimer?.cancel();
+    _apiService
+        .reportStopPlayback(player.state.position.inMilliseconds * 10000);
   }
 }

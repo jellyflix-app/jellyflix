@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:jellyflix/components/mpv_config_dialog.dart';
 import 'package:jellyflix/components/profile_image.dart';
 import 'package:jellyflix/components/quick_connect_dialog.dart';
 import 'package:jellyflix/components/set_download_bitrate_dialog.dart';
@@ -9,6 +10,7 @@ import 'package:jellyflix/components/switch_settings_tile.dart';
 import 'package:jellyflix/models/bitrates.dart';
 import 'package:jellyflix/models/screen_paths.dart';
 import 'package:jellyflix/providers/api_provider.dart';
+import 'package:jellyflix/providers/display_preferences_provider.dart';
 import 'package:jellyflix/providers/auth_provider.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:jellyflix/providers/database_provider.dart';
@@ -31,12 +33,15 @@ class ProfileScreen extends HookConsumerWidget {
         ref.read(databaseProvider("settings")).get("disableWatchlist") ??
             false);
 
-    final showPrimaryForEpisodes = useState(
-        ref.read(databaseProvider("settings")).get("showPrimaryForEpisodes") ??
-            false);
+    // Watch the Jellyfin server-side setting for episode image display.
+    final useEpisodeImagesAsync = ref.watch(useEpisodeImagesProvider);
 
     final loggingEnabled = useState(
         ref.read(databaseProvider("settings")).get("loggingEnabled") ?? false);
+
+    final mpvConfig = useState(
+        ref.read(databaseProvider("settings")).get("mpvConfig") ??
+            MpvConfigDialog.getDefaultConfig());
 
     return Scaffold(
       body: SafeArea(
@@ -222,6 +227,37 @@ class ProfileScreen extends HookConsumerWidget {
                             .primary
                             .withValues(alpha: 0.1),
                       ),
+                      child: ListTile(
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15)),
+                        leading: const Icon(Icons.video_settings_rounded),
+                        title:
+                            Text(AppLocalizations.of(context)!.customMpvConfig),
+                        onTap: () async {
+                          final result = await showDialog<String>(
+                            context: context,
+                            builder: (context) => MpvConfigDialog(
+                              mpvConfig: mpvConfig.value,
+                            ),
+                          );
+                          if (result != null) {
+                            mpvConfig.value = result;
+                            ref
+                                .read(databaseProvider("settings"))
+                                .put("mpvConfig", result);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withValues(alpha: 0.1),
+                      ),
                       child: Column(
                         children: [
                           SwitchSettingsTile(
@@ -295,12 +331,11 @@ class ProfileScreen extends HookConsumerWidget {
                             leading: const Icon(Icons.amp_stories_rounded),
                             title: Text(AppLocalizations.of(context)!
                                 .showPrimaryForEpisodes),
-                            value: showPrimaryForEpisodes.value,
-                            onChanged: (value) {
-                              showPrimaryForEpisodes.value = value;
-                              ref
-                                  .read(databaseProvider("settings"))
-                                  .put("showPrimaryForEpisodes", value);
+                            value: useEpisodeImagesAsync.valueOrNull ?? false,
+                            onChanged: (value) async {
+                              await ref
+                                  .read(useEpisodeImagesProvider.notifier)
+                                  .toggle(value);
                             },
                           ),
                         ],

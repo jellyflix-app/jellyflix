@@ -1,50 +1,41 @@
 {
     "@@locale": "tr",
-
     "continueWatching": "İzlemeye devam et",
     "recentlyAddedMovies": "Son eklenen filmler",
     "recentlyAddedShows": "Son eklenen diziler",
     "yourWatchlist": "İzleme listem",
     "similarToWatchHistory": "İzlediklerize benzer",
     "becauseYouWatched": "{title} adlı yapımı izlediğiniz için",
-    "@becausYouWatched": {
-        "placeholders": {
-          "title": {
-            "type": "String",
-            "example": "Forrest Gump"
-          }
-        }
-      },
     "becauseYouLiked": "{title} adlı yapımı beğendiğiniz için",
     "@becauseYouLiked": {
         "placeholders": {
-          "title": {
-            "type": "String",
-            "example": "Forrest Gump"
-          }
+            "title": {
+                "type": "String",
+                "example": "Forrest Gump"
+            }
         }
-      },
+    },
     "directedBy": "Yönetmen {director}",
     "@directedBy": {
         "placeholders": {
-          "director": {
-            "type": "String",
-            "example": "Robert Zemeckis"
-          }
+            "director": {
+                "type": "String",
+                "example": "Robert Zemeckis"
+            }
         }
-      },
+    },
     "starring": "Başrolde {actor}",
     "@starring": {
         "placeholders": {
-          "actor": {
-            "type": "String",
-            "example": "Tom Hanks"
-          }
+            "actor": {
+                "type": "String",
+                "example": "Tom Hanks"
+            }
         }
-      },
+    },
     "recommendedForYou": "Sizin için tavsiye edilenler",
     "play": "Oynat",
-    "moreInfo": "Detaylar",
+    "moreInfo": "Daha fazla bilgi",
     "search": "Arama yap",
     "startTypingSearch": "Arama yapmak için yazmaya başlayın",
     "genre": "Tür",
@@ -82,7 +73,7 @@
     "na": "N/A",
     "addedToWatchlist": "İzleme listeme eklendi",
     "removedFromWatchlist": "İzleme listemden silindi",
-    "noItemsFound": "Hiçbir eşleşme bulunamadı bulunamadı",
+    "noItemsFound": "Hiçbir eşleşme bulunamadı",
     "noResultsFound": "Hiçbir sonuç bulunamadı",
     "movies": "Filmler",
     "series": "Diziler",
@@ -93,7 +84,7 @@
     "login": "Giriş yap",
     "username": "Kullanıcı adı",
     "password": "Şifre",
-    "webDemoNote": "Bu Jellyflix'in demo sürümüdür. Kullanmak için aşağıdaki kimlik bilgilerini kullanabilirsiniz: \n\nSunucu Adresi: https://demo.jellyfin.org/stable \nKullanıcı Adı: demo \nboş şifre \n\n",
+    "webDemoNote": "Bu Jellyflix'in demo sürümüdür. Kullanmak için aşağıdaki kimlik bilgilerini kullanabilirsiniz: \n\nSunucu Adresi: https://demo.jellyfin.org/stable \nKullanıcı Adı: demo \nŞifre alanını boş bırakınız. \n\n",
     "quality": "Kalite",
     "audio": "Ses",
     "subtitles": "Alt yazı",
@@ -112,20 +103,20 @@
     "top10": "En iyi {count}",
     "@top10": {
         "placeholders": {
-          "count": {
-            "type": "int",
-            "example": "10"
-          }
+            "count": {
+                "type": "int",
+                "example": "10"
+            }
         }
-      },
-    "minutes": "{count} dakika",  
+    },
+    "minutes": "{count} dakika",
     "@minutes": {
         "placeholders": {
             "count": {
-              "type": "int",
-              "example": "50"
+                "type": "int",
+                "example": "50"
             }
-          }
+        }
     },
     "similar": "Benzer",
     "downloads": "İndirilenler",
@@ -134,7 +125,7 @@
     "resumeDownload": "İndirmeye devam et",
     "deleteDownload": "İndirmeyi Sil",
     "removedDownload": "İndirme kaldırıldı",
-    "startedDownload": "İndirme devam ettirildi",
+    "startedDownload": "İndirme başlatıldı",
     "cancelDownload": "İndirmekten vazgeç",
     "cancelAndRemoveAllDownloads": "Vazgeç ve hepsini kaldır",
     "downloaded": "İndirildi",
@@ -143,23 +134,23 @@
     "cancel": "Vazgeç",
     "save": "Kaydet",
     "setAudioAndSubtitleLanguage": "Ses ve altyazı dilini ayarla",
-    "setLocalDownloadBitrate": "Ses ve altyazı dilini ayarla",
+    "setLocalDownloadBitrate": "Yerel ağdaki indirme hızını ayarla",
     "maxDownloadBitrateText": "Yerel indirmeler için maksimum bit hızını ayarla.",
     "downloadApproxFilesize": "1 saatlik oynatma yaklaşık {size}GB'a eşittir",
     "@downloadApproxFilesize": {
         "placeholders": {
-          "size": {
-            "type": "String",
-            "example": "1.5"
-          }
+            "size": {
+                "type": "String",
+                "example": "1.5"
+            }
         }
-      },
+    },
     "resumedDownload": "İndirme devam ettirildi",
     "canceledDownload": "İndirmeden vazgeçildi",
     "details": "Detaylar",
     "showMore": "Daha fazla",
     "showLess": "Daha az göster",
-    "offlineNotice": "Çevrimdışısınız.",
+    "offlineNotice": "Çevrimdışısınız",
     "disableImageCaching": "Görsel önbelleğini kapat",
     "restartApp": "Uygulamayı yeniden başlat",
     "restartAppDescription": "Değişikliklerin etkili olması için lütfen uygulamayı yeniden başlatın.",
@@ -168,16 +159,44 @@
     "ends": "Bitiş saati {date}",
     "@ends": {
         "placeholders": {
-          "date": {
-            "type": "String",
-            "example": "21:30"
-          }
+            "date": {
+                "type": "String",
+                "example": "21:30"
+            }
         }
-      },
+    },
     "disableWatchlist": "İzleme Listesini Devre Dışı Bırak",
     "deletePlaylistNotice": "Veri kaybını önlemek için, artık gerekmiyorsa lütfen çalma listesini sunucudan silin.",
     "info": "Bilgi",
     "showPrimaryForEpisodes": "İzlemeye Devam Et'te dizi posteri yerine birincil görüntüyü göster",
-    "appName": "Jellyflix"
-    
+    "appName": "Jellyflix",
+    "top10inYourLibrary": "Kütüphanendeki en iyi 10",
+    "name": "İsim",
+    "useQuickConnect": "Giriş yapmak için Hızlı Bağlan kullan",
+    "loginWithPassword": "Şifre",
+    "loginWithQuickConnect": "Hızlı Bağlan",
+    "emptyAddress": "Sunucu adresi boş",
+    "emptyUsername": "Kullanıcı Adı alanı boş",
+    "emptyPassword": "Şifre alanı boş",
+    "errorConnectingToServer": "Sunucuya bağlanmada hata oluştu",
+    "storagePermission": "Depolama izni reddedildi",
+    "audioPermission": "Ses izni reddedildi",
+    "videoPermission": "Video izni reddedildi",
+    "errorMessage400": "Sunucu isteği işleyemedi, eğer proxy kullanıyorsanız yapılandırmasını kontrol ediniz.",
+    "errorMessage401": "Kullanıcı adı ve ya şifre yanlış.",
+    "errorMessage403": "Bu sunucu cihazınızdan gelen istekleri reddetti. Bu muhtemelen cihazınız engellendiği anlamına geliyor. Lütfen yöneticiniz ile görüşün.",
+    "errorMessageUnknown": "Bilinmeyen bir hata gerçekleşti.",
+    "selectedItems": "Seçili öğeler",
+    "reset": "Sıfırla",
+    "apply": "Uygula",
+    "enableLogging": "Günlüğü etkinleştir",
+    "logExported": "Günlük indirilenlere kaydedildi",
+    "emptyFields": "Lütfen aşağıdaki alanları doldurun",
+    "customMpvConfig": "Özel MPV Ayarı",
+    "customMpvConfigDescription": "Özel MPV ayarlarını yapılandırın. Her satıra bir seçenek gelicek şekilde, bu formatta: seçenek=değer",
+    "resetToDefault": "Varsayılan ayarlara dön",
+    "mpvConfigTitle": "MPV Ayarları",
+    "mpvConfigResetConfirm": "MPV ayrlarını sıfırlamak istediğinize emin misiniz?",
+    "mpvConfigResetDescription": "Bu MPV ayarlarını varsayılan haline döndürecektir.",
+    "goBack": "Geri Dön"
 }

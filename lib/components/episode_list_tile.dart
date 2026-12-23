@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
@@ -18,10 +18,14 @@ import 'package:universal_io/io.dart';
 
 class EpisodeListTile extends HookConsumerWidget {
   const EpisodeListTile(
-      {super.key, required this.episode, required this.onSelected});
+      {super.key,
+      required this.episode,
+      required this.onSelected,
+      required this.parentPath});
 
   final BaseItemDto episode;
   final Function(String) onSelected;
+  final String parentPath;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,12 +61,12 @@ class EpisodeListTile extends HookConsumerWidget {
         var playbackInfo =
             await ref.read(streamPlayerHelperProvider(episode.id!).future);
         if (context.mounted) {
-          context.push(
-              Uri(path: ScreenPaths.player, queryParameters: {
+          context.pushNamed(parentPath + ScreenPaths.player,
+              queryParameters: {
                 "startTimeTicks":
                     episode.userData?.playbackPositionTicks?.toString(),
                 "title": episode.name!
-              }).toString(),
+              },
               extra: playbackInfo);
         }
       },
@@ -120,8 +124,12 @@ class EpisodeListTile extends HookConsumerWidget {
                         .mediaSources![0].mediaStreams!
                         .where((element) =>
                             element.type == MediaStreamType.subtitle &&
-                            element.deliveryMethod ==
-                                SubtitleDeliveryMethod.external_)
+                            // a transcode can include any subtitle, an
+                            // original file only gets external ones added
+                            (downloadInfo.mediaSources!.first.transcodingUrl !=
+                                    null ||
+                                element.deliveryMethod ==
+                                    SubtitleDeliveryMethod.external_))
                         .length;
 
                     if (context.mounted &&

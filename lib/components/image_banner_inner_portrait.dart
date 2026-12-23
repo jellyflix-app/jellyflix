@@ -1,5 +1,5 @@
 import 'package:dots_indicator/dots_indicator.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/components/jellyfin_image.dart';
@@ -16,6 +16,7 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
   final Function(int) setCurrentPageCallback;
   final int currentPage;
   final bool playButtonPressed;
+  final String parentPath;
 
   const ImageBannerInnerPortrait({
     super.key,
@@ -26,6 +27,7 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
     required this.setCurrentPageCallback,
     required this.currentPage,
     required this.playButtonPressed,
+    required this.parentPath,
   });
 
   @override
@@ -127,11 +129,11 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
                             ),
                             TextButton(
                                 onPressed: () {
-                                  context.push(Uri(
-                                      path: ScreenPaths.detail,
+                                  context.pushNamed(
+                                      parentPath + ScreenPaths.detail,
                                       queryParameters: {
                                         "id": items[index].id!,
-                                      }).toString());
+                                      });
                                 },
                                 child: Text(
                                     style: JfxTextTheme.scalingTheme(context)
@@ -155,7 +157,7 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
           padding: const EdgeInsets.all(10.0),
           child: DotsIndicator(
             dotsCount: items.length,
-            position: currentPage,
+            position: currentPage.toDouble(),
             decorator: DotsDecorator(
               activeColor: Theme.of(context).buttonTheme.colorScheme!.primary,
               activeShape: RoundedRectangleBorder(

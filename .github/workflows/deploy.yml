@@ -61,6 +61,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: "3.50.2"
           cache: true
 
       - name: Get dependencies
@@ -128,6 +129,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: "3.50.2"
           cache: true
 
       - name: Run Pub get
@@ -211,6 +213,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: "3.50.2"
           cache: true
 
       - name: Install packages
@@ -317,6 +320,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: "3.50.2"
           cache: true
 
       - name: Run Pub get
@@ -412,6 +416,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: "3.50.2"
           cache: true
 
       - name: Setup build tools
@@ -491,6 +496,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: "3.50.2"
           cache: true
 
       - name: Run Pub get

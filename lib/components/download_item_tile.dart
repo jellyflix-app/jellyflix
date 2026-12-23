@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
@@ -16,8 +16,10 @@ import 'package:universal_io/io.dart';
 
 class DownloadItemTile extends HookConsumerWidget {
   final String itemId;
+  final String parentBranch;
 
-  const DownloadItemTile({super.key, required this.itemId});
+  const DownloadItemTile(
+      {super.key, required this.itemId, required this.parentBranch});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,7 +44,11 @@ class DownloadItemTile extends HookConsumerWidget {
             subtitle: ref.watch(downloadProgressProvider(itemId)).when(
                   data: (value) => Text(value == 100
                       ? '${(metaData.data!.runTimeTicks / 10000000 / 60).round()} min'
-                      : '${value?.round()}% ${AppLocalizations.of(context)!.downloaded}'),
+                      : value == 0 &&
+                              ref.read(downloadProvider(itemId)).isDownloading
+                          // a transcode has no known size until it's complete
+                          ? AppLocalizations.of(context)!.downloadInProgress
+                          : '${value?.round()}% ${AppLocalizations.of(context)!.downloaded}'),
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (error, stack) => Center(child: Text('Error: $error')),
@@ -74,11 +80,11 @@ class DownloadItemTile extends HookConsumerWidget {
                   PlayerHelper playerHelper = await ref
                       .read(offlinePlayerHelperProvider(itemId).future);
                   if (context.mounted) {
-                    context.push(
-                        Uri(path: ScreenPaths.player, queryParameters: {
+                    context.pushNamed(parentBranch + ScreenPaths.player,
+                        queryParameters: {
                           "startTimeTicks": "0",
                           "title": metaData.data!.name
-                        }).toString(),
+                        },
                         extra: playerHelper);
                   }
                 }

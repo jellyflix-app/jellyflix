@@ -1,4 +1,5 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/models/auth_state.dart';
@@ -36,90 +37,115 @@ class AppRouter {
     debugLogDiagnostics: true,
     initialLocation: ScreenPaths.login,
     routes: [
-      ShellRoute(
-          navigatorKey: shellNavigatorKey,
+      StatefulShellRoute.indexedStack(
+          builder: (context, state, child) => Scaffold(
+                body: child,
+              ),
+          //navigatorKey: shellNavigatorKey,
           pageBuilder: (context, state, child) {
             return NoTransitionPage(
                 child: ResponsiveNavigationBar(
-              body: child,
+              navigationShell: child,
             ));
           },
-          routes: [
-            GoRoute(
-              path: ScreenPaths.home,
-              pageBuilder: (context, state) => buildPageWithDefaultTransition(
-                context: context,
-                state: state,
-                child: const HomeScreen(),
-              ),
-            ),
-            GoRoute(
-              path: ScreenPaths.library,
-              pageBuilder: (context, state) => buildPageWithDefaultTransition(
-                context: context,
-                state: state,
-                child: LibraryScreen(
-                  filterTypeParam: state.uri.queryParameters['filterType'],
-                  genreFilterParam: state.uri.queryParameters['genreFilter'],
-                  pageNumberParam: state.uri.queryParameters['pageNumber'],
-                  sortOrderParam: state.uri.queryParameters['sortOrder'],
-                  sortTypeParam: state.uri.queryParameters['sortType'],
-                  libraryParam: state.uri.queryParameters['library'],
-                ),
-              ),
-            ),
-            GoRoute(
-              path: ScreenPaths.detail,
-              pageBuilder: (context, state) => CupertinoPage(
-                child: DetailScreen(
-                  itemId: state.uri.queryParameters['id']!,
-                ),
-              ),
-            ),
-            GoRoute(
-              path: ScreenPaths.search,
-              pageBuilder: (context, state) => buildPageWithDefaultTransition(
-                context: context,
-                state: state,
-                child: const SearchScreen(),
-              ),
-            ),
-            GoRoute(
-              path: ScreenPaths.profile,
-              pageBuilder: (context, state) => buildPageWithDefaultTransition(
-                context: context,
-                state: state,
-                child: const ProfileScreen(),
-              ),
-            ),
-            GoRoute(
-              path: ScreenPaths.downloads,
-              pageBuilder: (context, state) => buildPageWithDefaultTransition(
-                context: context,
-                state: state,
-                child: const DownloadScreen(),
-              ),
-            ),
-            GoRoute(
-                path: ScreenPaths.loading,
-                pageBuilder: (context, state) => buildPageWithDefaultTransition(
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  caseSensitive: false,
+                  path: ScreenPaths.home,
+                  pageBuilder: (context, state) =>
+                      buildPageWithDefaultTransition(
                     context: context,
                     state: state,
-                    child: const LoadingScreen())),
+                    child: const HomeScreen(),
+                  ),
+                  routes: [
+                    ...buildSharedRoutes(ScreenPaths.home),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  caseSensitive: false,
+                  path: ScreenPaths.search,
+                  pageBuilder: (context, state) =>
+                      buildPageWithDefaultTransition(
+                    context: context,
+                    state: state,
+                    child: const SearchScreen(),
+                  ),
+                  routes: [
+                    ...buildSharedRoutes(ScreenPaths.search),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  caseSensitive: false,
+                  path: ScreenPaths.downloads,
+                  pageBuilder: (context, state) =>
+                      buildPageWithDefaultTransition(
+                    context: context,
+                    state: state,
+                    child: const DownloadScreen(),
+                  ),
+                  routes: [
+                    ...buildSharedRoutes(ScreenPaths.downloads),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  caseSensitive: false,
+                  name: ScreenPaths.library,
+                  path: ScreenPaths.library,
+                  pageBuilder: (context, state) =>
+                      buildPageWithDefaultTransition(
+                    context: context,
+                    state: state,
+                    child: LibraryScreen(
+                      filterTypeParam: state.uri.queryParameters['filterType'],
+                      genreFilterParam:
+                          state.uri.queryParameters['genreFilter'],
+                      pageNumberParam: state.uri.queryParameters['pageNumber'],
+                      sortOrderParam: state.uri.queryParameters['sortOrder'],
+                      sortTypeParam: state.uri.queryParameters['sortType'],
+                      libraryParam: state.uri.queryParameters['library'],
+                    ),
+                  ),
+                  routes: [
+                    ...buildSharedRoutes(ScreenPaths.library),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  caseSensitive: false,
+                  path: ScreenPaths.profile,
+                  pageBuilder: (context, state) =>
+                      buildPageWithDefaultTransition(
+                    context: context,
+                    state: state,
+                    child: const ProfileScreen(),
+                  ),
+                  routes: [
+                    ...buildSharedRoutes(ScreenPaths.profile),
+                  ],
+                ),
+              ],
+            ),
           ]),
       GoRoute(
-        path: ScreenPaths.player,
-        pageBuilder: (context, state) => buildPageWithDefaultTransition(
-          context: context,
-          state: state,
-          child: PlayerScreen(
-              startTimeTicks:
-                  int.parse(state.uri.queryParameters['startTimeTicks'] ?? "0"),
-              playerHelper: state.extra as PlayerHelper,
-              title: state.uri.queryParameters['title'] ?? ""),
-        ),
-      ),
-      GoRoute(
+        caseSensitive: false,
         path: ScreenPaths.login,
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
           context: context,
@@ -129,6 +155,7 @@ class AppRouter {
         ),
       ),
       GoRoute(
+        caseSensitive: false,
         path: '${ScreenPaths.login}/:server/${LoginRouteNames.password}',
         name: LoginRouteNames.password,
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
@@ -140,6 +167,7 @@ class AppRouter {
         ),
       ),
       GoRoute(
+        caseSensitive: false,
         path: '${ScreenPaths.login}/:server/${LoginRouteNames.quickConnect}',
         name: LoginRouteNames.quickConnect,
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
@@ -150,16 +178,24 @@ class AppRouter {
               serverAddress: state.pathParameters['server']!),
         ),
       ),
+      GoRoute(
+          caseSensitive: false,
+          path: ScreenPaths.loading,
+          pageBuilder: (context, state) => buildPageWithDefaultTransition(
+              context: context, state: state, child: const LoadingScreen())),
     ],
     errorBuilder: (context, state) {
       //TODO Add 404 screen
+      print("Error: ${state.error}");
+      print("Error");
       return const LoadingScreen();
     },
     redirect: (context, state) async {
-      final isGoingToOfflinePlayer =
-          state.matchedLocation == ScreenPaths.player;
+      final isGoingToOfflinePlayer = state.matchedLocation ==
+          '${ScreenPaths.downloads}/${ScreenPaths.player}';
       final isGoingToDownloads = state.matchedLocation == ScreenPaths.downloads;
       final isGoingToLogin = state.matchedLocation == ScreenPaths.login;
+      final isGoingToLoading = state.matchedLocation == ScreenPaths.loading;
       final isGoingToProfile = state.matchedLocation == ScreenPaths.profile;
       final isConnected =
           await _ref.read(connectivityProvider).checkConnectivityOnce();
@@ -167,44 +203,17 @@ class AppRouter {
       // start connection check
       _ref.read(updateServerReachableProvider);
 
-      // bool? serverIsReachable;
-      // bool loggedIn = false;
-
-      // if (isConnected) {
-      //   serverIsReachable =
-      //       await _ref.read(authProvider).checkServerReachable();
-      // }
-
-      // if (serverIsReachable == true) {
-      //   loggedIn = await _ref.watch(authProvider).checkAuthentication();
-      // }
-
-      // if (isConnected && serverIsReachable != false) {
-      //   if (isGoingToLogin && loggedIn) {
-      //     return ScreenPaths.home;
-      //   } else if (!isGoingToLogin && !loggedIn) {
-      //     return ScreenPaths.login;
-      //   }
-      //   return null;
-      // } else {
-      //   if (!isGoingToDownloads &&
-      //       !isGoingToOfflinePlayer &&
-      //       !isGoingToProfile &&
-      //       !isGoingToLogin) {
-      //     return ScreenPaths.downloads;
-      //   }
-      //   return null;
-      // }
       if (isConnected &&
           (_ref.read(authStateProvider.notifier).state == AuthState.loggedIn ||
               _ref.read(authStateProvider.notifier).state ==
                   AuthState.loggedOut ||
               _ref.read(authStateProvider.notifier).state ==
                   AuthState.unknown)) {
-        if (isGoingToLogin &&
+        if ((isGoingToLogin || isGoingToLoading) &&
             _ref.read(authStateProvider.notifier).state == AuthState.loggedIn) {
           return ScreenPaths.home;
         } else if (!isGoingToLogin &&
+            !isGoingToLoading &&
             _ref.read(authStateProvider.notifier).state ==
                 AuthState.loggedOut) {
           return ScreenPaths.login;
@@ -214,7 +223,8 @@ class AppRouter {
         if (!isGoingToDownloads &&
             !isGoingToOfflinePlayer &&
             !isGoingToProfile &&
-            !isGoingToLogin) {
+            !isGoingToLogin &&
+            !isGoingToLoading) {
           return ScreenPaths.downloads;
         }
         return null;
@@ -237,6 +247,36 @@ class AppRouter {
       transitionsBuilder: (context, animation, secondaryAnimation, child) =>
           FadeTransition(opacity: animation, child: child),
     );
+  }
+
+  List<GoRoute> buildSharedRoutes(String parentPath) {
+    return [
+      GoRoute(
+        caseSensitive: false,
+        name: parentPath + ScreenPaths.detail,
+        path: ScreenPaths.detail,
+        pageBuilder: (context, state) => CupertinoPage(
+          child: DetailScreen(
+            parentPath: parentPath,
+            itemId: state.uri.queryParameters['id']!,
+          ),
+        ),
+      ),
+      GoRoute(
+        caseSensitive: false,
+        name: parentPath + ScreenPaths.player,
+        path: ScreenPaths.player,
+        pageBuilder: (context, state) => buildPageWithDefaultTransition(
+          context: context,
+          state: state,
+          child: PlayerScreen(
+              startTimeTicks:
+                  int.parse(state.uri.queryParameters['startTimeTicks'] ?? "0"),
+              playerHelper: state.extra as PlayerHelper,
+              title: state.uri.queryParameters['title'] ?? ""),
+        ),
+      ),
+    ];
   }
 }
 
