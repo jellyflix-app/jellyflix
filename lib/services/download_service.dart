@@ -376,8 +376,9 @@ class DownloadService {
       return null;
     }
     var parameters = {
-      for (var entry
-          in Uri.parse(source.transcodingUrl!).queryParameters.entries)
+      for (var entry in Uri.parse(
+        source.transcodingUrl!,
+      ).queryParameters.entries)
         entry.key.toLowerCase(): entry.value,
     };
     var videoBitrate = int.tryParse(parameters["videobitrate"] ?? "");

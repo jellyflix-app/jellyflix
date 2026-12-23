@@ -45,8 +45,9 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
             },
             itemBuilder: (context, index) {
               // check if backdrop exists else use primary image
-              return Stack(children: [
-                JellyfinImage(
+              return Stack(
+                children: [
+                  JellyfinImage(
                     borderRadius: BorderRadius.zero,
                     id: items[index].id!,
                     type: items[index].backdropImageTags!.isNotEmpty
@@ -54,68 +55,77 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
                         : ImageType.primary,
                     tag: items[index].backdropImageTags!.isNotEmpty
                         ? items[index].backdropImageTags!.first
-                        : items[index].imageTags?["Primary"]),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        const Color.fromARGB(30, 0, 0, 0),
-                        Theme.of(context).colorScheme.surface
-                      ],
+                        : items[index].imageTags?["Primary"],
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          const Color.fromARGB(30, 0, 0, 0),
+                          Theme.of(context).colorScheme.surface,
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20.0, vertical: 40),
-                  child: Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          items[index].name!,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                          maxLines: 2,
-                        ),
-                        Text(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20.0,
+                      vertical: 40,
+                    ),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            items[index].name!,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                            maxLines: 2,
+                          ),
+                          Text(
                             items[index].productionYear == null
                                 ? ""
                                 : items[index].productionYear.toString(),
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(
-                          height: 10,
-                        ),
-                        SizedBox(
-                          width: MediaQuery.of(context).size.width * 0.7,
-                          child: Text(items[index].overview ?? "",
-                              maxLines: 2, overflow: TextOverflow.ellipsis),
-                        ),
-                        const SizedBox(
-                          height: 20,
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ElevatedButton.icon(
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: MediaQuery.of(context).size.width * 0.7,
+                            child: Text(
+                              items[index].overview ?? "",
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ElevatedButton.icon(
                                 onPressed: () {
                                   BaseItemDto item = items[index];
                                   onPressedPlay(item);
                                 },
                                 label: Text(
-                                    style: JfxTextTheme.scalingTheme(context)
-                                        .bodyLarge!
-                                        .copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary),
-                                    AppLocalizations.of(context)!.play),
+                                  style: JfxTextTheme.scalingTheme(context)
+                                      .bodyLarge!
+                                      .copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                      ),
+                                  AppLocalizations.of(context)!.play,
+                                ),
                                 icon: Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(0, 0, 10, 0),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    0,
+                                    0,
+                                    10,
+                                    0,
+                                  ),
                                   child: playButtonPressed
                                       ? const SizedBox(
                                           width: 10,
@@ -124,35 +134,37 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
                                         )
                                       : const SizedBox(
                                           width: 10,
-                                          child:
-                                              Icon(Icons.play_arrow_rounded)),
-                                )),
-                            const SizedBox(
-                              width: 10,
-                            ),
-                            TextButton(
+                                          child: Icon(Icons.play_arrow_rounded),
+                                        ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              TextButton(
                                 onPressed: () {
                                   context.pushNamed(
-                                      parentPath + ScreenPaths.detail,
-                                      queryParameters: {
-                                        "id": items[index].id!,
-                                      });
+                                    parentPath + ScreenPaths.detail,
+                                    queryParameters: {"id": items[index].id!},
+                                  );
                                 },
                                 child: Text(
-                                    style: JfxTextTheme.scalingTheme(context)
-                                        .bodyLarge!
-                                        .copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary),
-                                    AppLocalizations.of(context)!.moreInfo)),
-                          ],
-                        ),
-                      ],
+                                  style: JfxTextTheme.scalingTheme(context)
+                                      .bodyLarge!
+                                      .copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                      ),
+                                  AppLocalizations.of(context)!.moreInfo,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ]);
+                ],
+              );
             },
           ),
         ),
@@ -164,16 +176,20 @@ class ImageBannerInnerPortrait extends HookConsumerWidget {
             decorator: DotsDecorator(
               activeColor: Theme.of(context).buttonTheme.colorScheme!.primary,
               activeShape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5.0)),
+                borderRadius: BorderRadius.circular(5.0),
+              ),
               activeSize: const Size(40.0, 7.0),
               size: const Size(20, 7),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5.0)),
+                borderRadius: BorderRadius.circular(5.0),
+              ),
             ),
             onTap: (position) {
-              controller.animateToPage(position,
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeIn);
+              controller.animateToPage(
+                position,
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeIn,
+              );
             },
           ),
         ),
