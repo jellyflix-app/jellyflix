@@ -215,5 +215,7 @@
     "mpvConfigTitle": "MPV Configuration",
     "mpvConfigResetConfirm": "Reset MPV configuration to default?",
     "mpvConfigResetDescription": "This will restore the default MPV configuration settings.",
-    "goBack": "Go Back"
+    "goBack": "Go Back",
+    "serverUnreachable": "Server can't be reached",
+    "retry": "Try again"
 }

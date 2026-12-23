@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/providers/auth_provider.dart';
-import 'package:jellyflix/screens/loading_screen.dart';
 import 'package:jellyflix/screens/login_screen.dart';
 import 'package:jellyflix/screens/profile_selection_screen.dart';
 
@@ -20,7 +19,9 @@ class LoginWrapperScreen extends HookConsumerWidget {
               return const ProfileSelectionScreen();
             }
           } else {
-            return const LoadingScreen();
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
         });
   }
