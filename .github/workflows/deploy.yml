@@ -597,6 +597,7 @@ jobs:
         with:
           name: jellyflix-appbundle
 
+      # The version code is the run number: a rerun reuses it, so a rejected upload needs a new run.
       - name: Release app to open testing track
         if: ${{ github.ref == 'refs/heads/preview' }}
         uses: r0adkll/upload-google-play@v1
