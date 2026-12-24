@@ -210,5 +210,7 @@
                 "type": "String"
             }
         }
-    }
+    },
+    "serverUnreachable": "Server kan inte nås",
+    "retry": "Försök igen"
 }
