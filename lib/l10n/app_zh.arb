@@ -211,5 +211,7 @@
                 "type": "String"
             }
         }
-    }
+    },
+    "serverUnreachable": "无法访问服务器",
+    "retry": "重试"
 }
