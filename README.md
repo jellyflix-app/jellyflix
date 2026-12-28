@@ -105,6 +105,19 @@ Deployment minimums are Android 7.0 / API 24, iOS 15, macOS 12, and Windows 10. 
 
 Tentacle is pinned to the existing upstream Jellyfin **12.0** generation. It is not regenerated for 12.4 in this upgrade. The Media Kit fork remains pinned because its Full native library variants are needed for the existing player configuration. Signing and publication still use the existing release workflows.
 
+### Dev container
+
+`.devcontainer/` runs `flutter analyze` and `flutter test` on Linux, as CI does, from a macOS or Windows host with Docker. It does not build Android or Linux apps.
+
+Open the folder in VS Code and choose **Dev Containers: Reopen in Container**, or from a terminal:
+
+```bash
+npx @devcontainers/cli up --workspace-folder .
+npx @devcontainers/cli exec --workspace-folder . bash -c "flutter analyze && flutter test"
+```
+
+The container rewrites generated files in your checkout with its own paths, so run `flutter pub get` on the host again before building there.
+
 ## Linux
 
 If you want to build Jellyflix for Linux you need some additional dependencies:
