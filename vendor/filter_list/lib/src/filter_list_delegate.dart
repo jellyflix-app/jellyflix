@@ -269,7 +269,7 @@ One of the tileLabel or suggestionBuilder is required
         theme: theme ?? FilterListDelegateThemeData(),
         child: Builder(
           builder: (BuildContext innerContext) {
-            final state = StateProvider.of<FilterState<T>>(
+            StateProvider.of<FilterState<T>>(
               innerContext,
               rebuildOnChange: true,
             );

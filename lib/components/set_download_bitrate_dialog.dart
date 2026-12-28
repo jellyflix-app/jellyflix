@@ -7,8 +7,8 @@ import 'package:jellyflix/l10n/generated/app_localizations.dart';
 class SetDownloadBitrateDialog extends HookConsumerWidget {
   const SetDownloadBitrateDialog({
     super.key,
-    required int downloadBitrate,
-  }) : _downloadBitrate = downloadBitrate;
+    required this._downloadBitrate,
+  });
 
   final int _downloadBitrate;
 
