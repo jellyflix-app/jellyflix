@@ -47,6 +47,7 @@ class LoginScreen extends HookConsumerWidget {
                           padding: const EdgeInsets.symmetric(vertical: 10.0),
                           child: TextField(
                             controller: serverAddress,
+                            keyboardType: TextInputType.url,
                             decoration: InputDecoration(
                               border: const OutlineInputBorder(),
                               labelText:
