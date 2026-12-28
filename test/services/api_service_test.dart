@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyflix/models/user.dart';
 import 'package:jellyflix/services/api_service.dart';
@@ -11,7 +10,7 @@ import 'package:jellyflix/services/jfx_logger.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tentacle/tentacle.dart' hide PackageInfo;
 
-import '../support/memory_database.dart';
+import '../support/fake_device_info_service.dart';
 
 class _NetworkTestBinding extends AutomatedTestWidgetsFlutterBinding {
   @override
@@ -33,7 +32,6 @@ class _Request {
 
 void main() {
   _NetworkTestBinding();
-  const deviceChannel = MethodChannel('dev.fluttercommunity.plus/device_info');
   late HttpServer server;
   late ApiService api;
   late String baseUrl;
@@ -75,25 +73,6 @@ void main() {
       buildNumber: '4',
       buildSignature: '',
     );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          deviceChannel,
-          (_) async => {
-            'computerName': 'test',
-            'hostName': 'test',
-            'arch': 'arm64',
-            'model': 'test-device',
-            'kernelVersion': 'test',
-            'osRelease': 'test',
-            'majorVersion': 15,
-            'minorVersion': 0,
-            'patchVersion': 0,
-            'activeCPUs': 1,
-            'memorySize': 1024,
-            'cpuFrequency': 1000,
-            'systemGUID': 'test-device-id',
-          },
-        );
     // Only an ephemeral loopback fixture is contacted; no real server or account.
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     baseUrl = 'http://127.0.0.1:${server.port}/jellyfin';
@@ -115,7 +94,7 @@ void main() {
     DeviceInfoService.resetCache();
     api = ApiService(
       logger: _QuietLogger(),
-      deviceInfoService: DeviceInfoService(settings: MemoryDatabase()),
+      deviceInfoService: FakeDeviceInfoService(),
     );
     await api.registerAccessToken(
       User(
@@ -130,8 +109,6 @@ void main() {
   tearDown(() async {
     await api.logout();
     await server.close(force: true);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(deviceChannel, null);
   });
 
   test(
