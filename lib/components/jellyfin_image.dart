@@ -80,11 +80,11 @@ class JellyfinImage extends HookConsumerWidget {
 
         // Safety net in case the server ignores the size parameters: never
         // decode more than needed. Only the width is set so the aspect ratio is
-        // kept; it allows sources up to 2:1 to still cover the box. Images are
+        // kept; it allows sources up to 3:1 to still cover the box. Images are
         // never upscaled, so this has no cost when the server already resized.
         final int? decodeWidth = (width == null && height == null)
             ? null
-            : max(width ?? 0, (height ?? 0) * 2);
+            : max(width ?? 0, (height ?? 0) * 3);
 
         bool disableImageCaching =
             ref.read(databaseProvider("settings")).get("disableImageCaching") ??
@@ -115,7 +115,17 @@ class JellyfinImage extends HookConsumerWidget {
           imageBuilder: (context, imageProvider) => Container(
             decoration: BoxDecoration(
               borderRadius: borderRadius ?? BorderRadius.circular(10.0),
-              image: DecorationImage(image: imageProvider, fit: BoxFit.cover),
+              image: DecorationImage(
+                // CachedNetworkImage passes the provider without memCacheWidth.
+                // Without the same resize here, the image would be decoded a
+                // second time in full size.
+                image: ResizeImage.resizeIfNeeded(
+                  decodeWidth,
+                  null,
+                  imageProvider,
+                ),
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           placeholder: blurHash == null

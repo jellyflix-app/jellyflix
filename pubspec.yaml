@@ -101,6 +101,7 @@ dependency_overrides:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_cache_manager: ^3.4.1
   flutter_lints: ^2.0.0
   riverpod_generator: ^2.3.9
   build_runner: ^2.4.7
