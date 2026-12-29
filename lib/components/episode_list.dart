@@ -9,6 +9,21 @@ import 'package:jellyflix/providers/api_provider.dart';
 import 'package:tentacle/tentacle.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+/// Splits [episodes] into seasons, keeping the order the server sent.
+///
+/// A series merged from several folders has one physical season per folder, so
+/// episodes of the same season can have different season ids. The season number
+/// is what the server merges by. The id only separates unnumbered seasons.
+List<List<BaseItemDto>> groupEpisodesBySeason(Iterable<BaseItemDto> episodes) {
+  final seasons = <Object?, List<BaseItemDto>>{};
+  for (final episode in episodes) {
+    seasons
+        .putIfAbsent(episode.parentIndexNumber ?? episode.seasonId, () => [])
+        .add(episode);
+  }
+  return seasons.values.toList();
+}
+
 class EpisodeList extends HookConsumerWidget {
   const EpisodeList({
     super.key,
@@ -40,22 +55,10 @@ class EpisodeList extends HookConsumerWidget {
         StreamBuilder(
           stream: episodeStreamController.stream,
           builder: (context, snapshot) {
-            var seasons = [];
-            var seasonIds = [];
-            var episodes = [];
-            if (snapshot.hasData) {
-              seasons =
-                  snapshot.data!.map((e) => e.seasonName).toSet().toList();
-
-              // get season ids
-              seasonIds =
-                  snapshot.data!.map((e) => e.seasonId).toSet().toList();
-              // get episodes for season
-              episodes = snapshot.data!
-                  .where((element) =>
-                      element.seasonId == seasonIds[seasonSelection.value])
-                  .toList();
-            }
+            final seasons = groupEpisodesBySeason(snapshot.data ?? const []);
+            final episodes = seasons.isEmpty
+                ? const <BaseItemDto>[]
+                : seasons[seasonSelection.value];
             return Skeletonizer(
               enabled: !snapshot.hasData,
               child: Column(
@@ -77,7 +80,7 @@ class EpisodeList extends HookConsumerWidget {
                                   seasonSelection.value = index;
                                 },
                                 label: Text(
-                                  seasons[index],
+                                  seasons[index].first.seasonName ?? '',
                                   style: JfxTextTheme.scalingTheme(context)
                                       .bodyLarge!
                                       .copyWith(
