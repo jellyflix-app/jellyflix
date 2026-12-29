@@ -23,11 +23,13 @@ class EpisodeListTile extends HookConsumerWidget {
     required this.episode,
     required this.onSelected,
     required this.parentPath,
+    this.focusNode,
   });
 
   final BaseItemDto episode;
   final Function(String) onSelected;
   final String parentPath;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +48,7 @@ class EpisodeListTile extends HookConsumerWidget {
 
     return ItemListTile<BaseItemDto, String>(
       item: episode,
+      focusNode: focusNode,
       title: Text(
         ("${episode.indexNumber == null ? "" : "${episode.indexNumber!}. "}${episode.name!}"),
         maxLines: 2,

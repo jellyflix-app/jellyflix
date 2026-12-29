@@ -260,6 +260,7 @@ class AppRouter {
           child: DetailScreen(
             parentPath: parentPath,
             itemId: state.uri.queryParameters['id']!,
+            episodeId: state.uri.queryParameters['episodeId'],
           ),
         ),
       ),

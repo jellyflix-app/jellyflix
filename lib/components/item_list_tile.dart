@@ -13,6 +13,7 @@ class ItemListTile<T1, T2> extends HookConsumerWidget {
     this.subtitle,
     this.leading,
     this.height,
+    this.focusNode,
   });
 
   final T1 item;
@@ -24,6 +25,7 @@ class ItemListTile<T1, T2> extends HookConsumerWidget {
   final Widget? subtitle;
   final Widget? leading;
   final double? height;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,6 +33,7 @@ class ItemListTile<T1, T2> extends HookConsumerWidget {
       height: height ?? 125,
       child: InkWell(
         borderRadius: BorderRadius.circular(10.0),
+        focusNode: focusNode,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10.0),

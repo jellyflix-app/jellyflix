@@ -16,6 +16,9 @@ class FutureItemCarousel extends StatelessWidget {
   final Function? overlay;
   final PosterType posterType;
   final Function(int, String)? onTap;
+
+  /// Like [onTap], for callers that need more than the id.
+  final void Function(BaseItemDto)? onItemTap;
   final Future future;
   final bool requestInitialFocus;
 
@@ -29,6 +32,7 @@ class FutureItemCarousel extends StatelessWidget {
     this.overlay,
     this.posterType = PosterType.vertical,
     this.onTap,
+    this.onItemTap,
     required this.future,
     this.requestInitialFocus = false,
   });
@@ -66,7 +70,8 @@ class FutureItemCarousel extends StatelessWidget {
                     : null,
                 posterType: posterType,
                 onTap: (index) {
-                  onTap!(index, data[index].id!);
+                  onTap?.call(index, data[index].id!);
+                  onItemTap?.call(data[index]);
                 },
                 overlay: overlay != null
                     ? data.map(((e) {

@@ -101,10 +101,15 @@ class HomeScreen extends HookConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 10.0),
               child: FutureItemCarousel(
                 future: ref.read(apiProvider).continueWatchingAndNextUp(),
-                onTap: (index, id) {
+                onItemTap: (item) {
+                  // An episode opens its series, focused on that episode.
+                  final seriesId = item.type == BaseItemKind.episode
+                      ? item.seriesId
+                      : null;
                   context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
                       queryParameters: {
-                        "id": id,
+                        "id": seriesId ?? item.id!,
+                        if (seriesId != null) "episodeId": item.id!,
                       });
                 },
                 imageMapping: (BaseItemDto e) {

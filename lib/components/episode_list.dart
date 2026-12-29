@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -6,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:jellyflix/components/episode_list_tile.dart';
 import 'package:jellyflix/components/jfx_text_theme.dart';
 import 'package:jellyflix/providers/api_provider.dart';
+import 'package:jellyflix/providers/input_mode_provider.dart';
 import 'package:tentacle/tentacle.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -32,6 +34,7 @@ class EpisodeList extends HookConsumerWidget {
     required this.itemId,
     required this.episodeStreamController,
     required this.parentPath,
+    this.focusedEpisodeId,
   });
 
   final BaseItemDto data;
@@ -40,9 +43,38 @@ class EpisodeList extends HookConsumerWidget {
   final StreamController<List<BaseItemDto>> episodeStreamController;
   final String parentPath;
 
+  /// The episode to select the season of and to scroll to once it is loaded.
+  final String? focusedEpisodeId;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final seasonSelection = useState(0);
+    // null until the user picks a season
+    final seasonSelection = useState<int?>(null);
+    final focusedEpisodeKey = useMemoized(GlobalKey.new);
+    final focusedSeasonKey = useMemoized(GlobalKey.new);
+    final focusNode = useFocusNode();
+    final hasScrolled = useRef(false);
+
+    void scrollToFocusedEpisode() {
+      final episodeContext = focusedEpisodeKey.currentContext;
+      if (episodeContext == null || !episodeContext.mounted) return;
+      const duration = Duration(milliseconds: 400);
+      Scrollable.ensureVisible(episodeContext,
+          alignment: 0.5, duration: duration, curve: Curves.easeInOut);
+      // Only the row of seasons, ensureVisible would also move the page.
+      final seasonContext = focusedSeasonKey.currentContext;
+      if (seasonContext != null) {
+        Scrollable.of(seasonContext).position.ensureVisible(
+            seasonContext.findRenderObject()!,
+            alignment: 0.5,
+            duration: duration,
+            curve: Curves.easeInOut);
+      }
+      if (ref.read(shouldShowFocusIndicatorProvider)) {
+        focusNode.requestFocus();
+      }
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,9 +88,19 @@ class EpisodeList extends HookConsumerWidget {
           stream: episodeStreamController.stream,
           builder: (context, snapshot) {
             final seasons = groupEpisodesBySeason(snapshot.data ?? const []);
+            final focusedSeason = seasons.indexWhere(
+                (season) => season.any((e) => e.id == focusedEpisodeId));
+            final selectedSeason =
+                seasonSelection.value ?? max(focusedSeason, 0);
             final episodes = seasons.isEmpty
                 ? const <BaseItemDto>[]
-                : seasons[seasonSelection.value];
+                : seasons[selectedSeason];
+            if (!hasScrolled.value &&
+                episodes.any((e) => e.id == focusedEpisodeId)) {
+              hasScrolled.value = true;
+              WidgetsBinding.instance
+                  .addPostFrameCallback((_) => scrollToFocusedEpisode());
+            }
             return Skeletonizer(
               enabled: !snapshot.hasData,
               child: Column(
@@ -66,16 +108,20 @@ class EpisodeList extends HookConsumerWidget {
                   SizedBox(
                     width: MediaQuery.of(context).size.width,
                     height: 60,
-                    child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        shrinkWrap: true,
-                        itemCount: seasons.length,
-                        itemBuilder: (context, index) {
+                    // Not lazy, so that it can scroll to any season.
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(seasons.length, (index) {
                           return Padding(
+                            key: index == focusedSeason
+                                ? focusedSeasonKey
+                                : null,
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 10.0),
                             child: ChoiceChip(
-                                selected: seasonSelection.value == index,
+                                selected: selectedSeason == index,
                                 onSelected: (selected) {
                                   seasonSelection.value = index;
                                 },
@@ -91,6 +137,8 @@ class EpisodeList extends HookConsumerWidget {
                                 )),
                           );
                         }),
+                      ),
+                    ),
                   ),
                   ListView.builder(
                     padding: EdgeInsets.zero,
@@ -99,7 +147,10 @@ class EpisodeList extends HookConsumerWidget {
                     itemCount: episodes.length,
                     itemBuilder: (context, index) {
                       BaseItemDto item = episodes[index];
+                      final isFocused = item.id == focusedEpisodeId;
                       return EpisodeListTile(
+                        key: isFocused ? focusedEpisodeKey : null,
+                        focusNode: isFocused ? focusNode : null,
                         parentPath: parentPath,
                         episode: item,
                         onSelected: (value) async {

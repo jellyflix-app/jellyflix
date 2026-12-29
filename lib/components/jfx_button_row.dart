@@ -7,6 +7,7 @@ import 'package:jellyflix/components/jfx_layout.dart';
 import 'package:jellyflix/components/rounded_download_button.dart';
 import 'package:tentacle/tentacle.dart';
 import 'package:jellyflix/providers/api_provider.dart';
+import 'package:jellyflix/services/episode_to_play.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class JfxButtonRow extends StatelessWidget {
@@ -21,6 +22,9 @@ class JfxButtonRow extends StatelessWidget {
   final StreamController<List<BaseItemDto>> streamController;
   final Function goToPlayerScreen;
 
+  /// The episode the play button of a series starts, see [episodeToPlay].
+  final String? focusedEpisodeId;
+
   const JfxButtonRow(
       {Key? key,
       required this.context,
@@ -32,7 +36,8 @@ class JfxButtonRow extends StatelessWidget {
       required this.onWatchlist,
       required this.markedAsPlayed,
       required this.streamController,
-      required this.goToPlayerScreen})
+      required this.goToPlayerScreen,
+      this.focusedEpisodeId})
       : super(key: key);
 
   @override
@@ -71,28 +76,13 @@ class JfxButtonRow extends StatelessWidget {
             String itemId;
             int playbackStartTicks = 0;
             if (data.type == BaseItemKind.series) {
-              List<BaseItemDto> continueWatching = await ref
-                  .read(apiProvider)
-                  .getContinueWatching(parentId: data.id!);
-              if (continueWatching.isNotEmpty) {
-                itemId = continueWatching.first.id!;
-                playbackStartTicks =
-                    continueWatching.first.userData!.playbackPositionTicks!;
-                title = continueWatching.first.episodeTitle!;
-              } else {
-                List<BaseItemDto> result = await ref
-                    .read(apiProvider)
-                    .getNextUpEpisode(seriesId: data.id!);
-                if (result.isNotEmpty) {
-                  itemId = result.first.id!;
-                  title = result.first.episodeTitle!;
-                } else {
-                  List<BaseItemDto> episodes =
-                      await ref.read(apiProvider).getEpisodes(data.id!);
-                  itemId = episodes.first.id!;
-                  title = episodes.first.episodeTitle!;
-                }
-              }
+              final episode = await episodeToPlay(
+                  ref.read(apiProvider), data.id!,
+                  focusedEpisodeId: focusedEpisodeId);
+              if (episode == null) return;
+              itemId = episode.id!;
+              playbackStartTicks = episode.userData?.playbackPositionTicks ?? 0;
+              title = episode.name ?? '';
             } else {
               itemId = data.mediaSources!.first.id!;
               playbackStartTicks = data.userData!.playbackPositionTicks!;

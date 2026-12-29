@@ -168,8 +168,12 @@ void main() {
     late StreamController<List<BaseItemDto>> stream;
     late ValueNotifier<bool?> markedAsPlayed;
 
-    Future<void> pumpList(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1200, 2400);
+    Future<void> pumpList(
+      WidgetTester tester, {
+      String? focusedEpisodeId,
+      Size size = const Size(1200, 2400),
+    }) async {
+      tester.view.physicalSize = size;
       addTearDown(tester.view.reset);
       api = _FakeApi();
       stream = StreamController();
@@ -196,6 +200,7 @@ void main() {
                   itemId: 'series',
                   episodeStreamController: stream,
                   parentPath: '',
+                  focusedEpisodeId: focusedEpisodeId,
                 ),
               ),
             ),
@@ -221,6 +226,58 @@ void main() {
       await tester.tap(find.text('Season 2'));
       await tester.pump();
       expect(shown(tester), ['d', 'e']);
+    });
+
+    testWidgets('opens the season of the focused episode and scrolls to it', (
+      tester,
+    ) async {
+      await pumpList(
+        tester,
+        focusedEpisodeId: 's12e15',
+        size: const Size(1200, 1800),
+      );
+      final episodes = _decode([
+        for (var season = 1; season <= 14; season++)
+          for (var number = 1; number <= 20; number++)
+            _episode(
+              's${season}e$number',
+              seasonId: 's$season',
+              season: season,
+              number: number,
+            ),
+      ]);
+      stream.add(episodes);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(shown(tester).first, 's12e1');
+      final screen = Offset.zero & (tester.view.physicalSize / 3);
+      final tile = find.byWidgetPredicate(
+        (w) => w is EpisodeListTile && w.episode.id == 's12e15',
+      );
+      expect(tester.getCenter(tile).dy, closeTo(screen.center.dy, 1));
+      final chip = tester.getRect(find.widgetWithText(ChoiceChip, 'Season 12'));
+      expect(chip.left, greaterThanOrEqualTo(0));
+      expect(chip.right, lessThanOrEqualTo(screen.right));
+
+      // Reloading the episodes must not take the page away from the user.
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      position.jumpTo(0);
+      stream.add(episodes);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(position.pixels, 0);
+
+      await tester.ensureVisible(find.text('Season 11'));
+      await tester.pump();
+      await tester.tap(find.text('Season 11'));
+      await tester.pump();
+      expect(shown(tester).first, 's11e1');
     });
 
     testWidgets('marks an episode from another folder as played', (

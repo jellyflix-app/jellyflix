@@ -28,8 +28,14 @@ class DetailScreen extends HookConsumerWidget {
   final String itemId;
   final String parentPath;
 
+  /// For a series: the episode to scroll to and to start with the play button.
+  final String? episodeId;
+
   const DetailScreen(
-      {super.key, required this.itemId, required this.parentPath});
+      {super.key,
+      required this.itemId,
+      required this.parentPath,
+      this.episodeId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -284,6 +290,7 @@ class DetailScreen extends HookConsumerWidget {
                           markedAsPlayed: markedAsPlayed,
                           streamController: episodeStreamController,
                           goToPlayerScreen: goToPlayerScreen,
+                          focusedEpisodeId: episodeId,
                         ),
                       ),
 
@@ -302,7 +309,8 @@ class DetailScreen extends HookConsumerWidget {
                               episodeStreamController: episodeStreamController,
                               data: data,
                               markedAsPlayed: markedAsPlayed,
-                              itemId: itemId)
+                              itemId: itemId,
+                              focusedEpisodeId: episodeId)
                           : const SizedBox(),
                       data.people != null && data.people!.isNotEmpty
                           ? Padding(
