@@ -18,11 +18,12 @@ import 'package:jellyflix/components/web_demo_playback_dialog.dart';
 import 'package:universal_io/io.dart';
 
 class EpisodeListTile extends HookConsumerWidget {
-  const EpisodeListTile(
-      {super.key,
-      required this.episode,
-      required this.onSelected,
-      required this.parentPath});
+  const EpisodeListTile({
+    super.key,
+    required this.episode,
+    required this.onSelected,
+    required this.parentPath,
+  });
 
   final BaseItemDto episode;
   final Function(String) onSelected;
@@ -33,8 +34,9 @@ class EpisodeListTile extends HookConsumerWidget {
     final ValueNotifier<bool?> mark = useState(null);
 
     final ValueNotifier<int?> isDownloaded = useState(null);
-    final isDownloading =
-        useState(ref.read(downloadProvider(episode.id!)).isDownloading);
+    final isDownloading = useState(
+      ref.read(downloadProvider(episode.id!)).isDownloading,
+    );
 
     mark.value = episode.userData!.played!;
 
@@ -50,28 +52,35 @@ class EpisodeListTile extends HookConsumerWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 16.0, fontWeight: FontWeight.bold),
       ),
-      subtitle: Text(episode.runTimeTicks == null
-          ? AppLocalizations.of(context)!.na
-          : AppLocalizations.of(context)!
-              .minutes((episode.runTimeTicks! / 10000000 / 60).round())),
+      subtitle: Text(
+        episode.runTimeTicks == null
+            ? AppLocalizations.of(context)!.na
+            : AppLocalizations.of(context)!
+                  .minutes((episode.runTimeTicks! / 10000000 / 60).round()),
+      ),
       leading: JellyfinImage(
-          id: episode.id!,
-          type: ImageType.primary,
-          blurHash: episode.imageBlurHashes?.primary?[episode.id!]),
+        id: episode.id!,
+        type: ImageType.primary,
+        blurHash: episode.imageBlurHashes?.primary?[episode.id!],
+        tag: episode.imageTags?["Primary"],
+      ),
       onTap: () async {
         // Web demo has no working player: show the dialog instead of
         // reading the helper provider (which creates a Player).
         if (await showWebDemoPlaybackDialogIfWeb(context)) return;
-        var playbackInfo =
-            await ref.read(streamPlayerHelperProvider(episode.id!).future);
+        var playbackInfo = await ref.read(
+          streamPlayerHelperProvider(episode.id!).future,
+        );
         if (context.mounted) {
-          context.pushNamed(parentPath + ScreenPaths.player,
-              queryParameters: {
-                "startTimeTicks":
-                    episode.userData?.playbackPositionTicks?.toString(),
-                "title": episode.name!
-              },
-              extra: playbackInfo);
+          context.pushNamed(
+            parentPath + ScreenPaths.player,
+            queryParameters: {
+              "startTimeTicks": episode.userData?.playbackPositionTicks
+                  ?.toString(),
+              "title": episode.name!,
+            },
+            extra: playbackInfo,
+          );
         }
       },
       onSelectedMenuItem: onSelected,
@@ -82,16 +91,12 @@ class EpisodeListTile extends HookConsumerWidget {
               ? ListTile(
                   leading: const Icon(Icons.check),
                   iconColor: Theme.of(context).colorScheme.primary,
-                  title: Text(
-                    AppLocalizations.of(context)!.markAsPlayed,
-                  ),
+                  title: Text(AppLocalizations.of(context)!.markAsPlayed),
                 )
               : ListTile(
                   leading: const Icon(Icons.close),
                   iconColor: Theme.of(context).colorScheme.tertiary,
-                  title: Text(
-                    AppLocalizations.of(context)!.markAsUnplayed,
-                  ),
+                  title: Text(AppLocalizations.of(context)!.markAsUnplayed),
                 ),
         ),
         PopupMenuItem(
@@ -100,16 +105,15 @@ class EpisodeListTile extends HookConsumerWidget {
               ? ListTile(
                   leading: const Icon(Icons.file_download_outlined),
                   iconColor: Theme.of(context).colorScheme.primary,
-                  title: Text(
-                    AppLocalizations.of(context)!.download,
-                  ),
+                  title: Text(AppLocalizations.of(context)!.download),
                   onTap: () async {
                     if ((Platform.isAndroid || Platform.isIOS) &&
                         !(ref.read(connectivityProvider).isConnected)) {
                       return;
                     }
 
-                    int downloadBitrate = await ref
+                    int downloadBitrate =
+                        await ref
                             .read(databaseProvider("settings"))
                             .get("downloadBitrate") ??
                         BitRates.defaultBitrate();
@@ -119,21 +123,29 @@ class EpisodeListTile extends HookConsumerWidget {
                         .getDownloadInfo(downloadBitrate: downloadBitrate);
 
                     int audioCount = downloadInfo.mediaSources![0].mediaStreams!
-                        .where((element) =>
-                            element.type == MediaStreamType.audio &&
-                            downloadInfo.mediaSources!.first.transcodingUrl !=
-                                null)
+                        .where(
+                          (element) =>
+                              element.type == MediaStreamType.audio &&
+                              downloadInfo.mediaSources!.first.transcodingUrl !=
+                                  null,
+                        )
                         .length;
                     int subtitleCount = downloadInfo
-                        .mediaSources![0].mediaStreams!
-                        .where((element) =>
-                            element.type == MediaStreamType.subtitle &&
-                            // a transcode can include any subtitle, an
-                            // original file only gets external ones added
-                            (downloadInfo.mediaSources!.first.transcodingUrl !=
-                                    null ||
-                                element.deliveryMethod ==
-                                    SubtitleDeliveryMethod.external_))
+                        .mediaSources![0]
+                        .mediaStreams!
+                        .where(
+                          (element) =>
+                              element.type == MediaStreamType.subtitle &&
+                              // a transcode can include any subtitle, an
+                              // original file only gets external ones added
+                              (downloadInfo
+                                          .mediaSources!
+                                          .first
+                                          .transcodingUrl !=
+                                      null ||
+                                  element.deliveryMethod ==
+                                      SubtitleDeliveryMethod.external_),
+                        )
                         .length;
 
                     if (context.mounted &&
@@ -153,21 +165,27 @@ class EpisodeListTile extends HookConsumerWidget {
                         return;
                       }
 
-                      ref.read(downloadProvider(episode.id!)).downloadItem(
-                          audioStreamIndex: selectedSettings.$1,
-                          subtitleStreamIndex: selectedSettings.$2,
-                          downloadBitrate: downloadBitrate);
+                      ref
+                          .read(downloadProvider(episode.id!))
+                          .downloadItem(
+                            audioStreamIndex: selectedSettings.$1,
+                            subtitleStreamIndex: selectedSettings.$2,
+                            downloadBitrate: downloadBitrate,
+                          );
                     } else {
                       ref
                           .read(downloadProvider(episode.id!))
                           .downloadItem(downloadBitrate: downloadBitrate);
                     }
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content:
-                            Text(AppLocalizations.of(context)!.startedDownload),
-                        duration: const Duration(seconds: 1),
-                      ));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            AppLocalizations.of(context)!.startedDownload,
+                          ),
+                          duration: const Duration(seconds: 1),
+                        ),
+                      );
                     }
                     isDownloading.value = true;
                     if (context.mounted) {
@@ -176,80 +194,78 @@ class EpisodeListTile extends HookConsumerWidget {
                   },
                 )
               : !isDownloading.value && isDownloaded.value == 100
-                  ? ListTile(
-                      leading: const Icon(Icons.delete_outline),
-                      iconColor: Theme.of(context).colorScheme.primary,
-                      title: Text(
-                        AppLocalizations.of(context)!.deleteDownload,
-                      ),
-                      onTap: () {
-                        ref
-                            .read(downloadProvider(episode.id!))
-                            .removeDownload();
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(
-                              AppLocalizations.of(context)!.removedDownload),
-                          duration: const Duration(seconds: 1),
-                        ));
-                        isDownloaded.value = null;
-                        Navigator.of(context).pop();
-                      },
-                    )
-                  : isDownloading.value
-                      ? ListTile(
-                          leading: const Icon(Icons.cancel_outlined),
-                          iconColor: Theme.of(context).colorScheme.primary,
-                          title: Text(
-                            AppLocalizations.of(context)!.cancelDownload,
-                          ),
-                          onTap: () {
-                            ref
-                                .read(downloadProvider(episode.id!))
-                                .cancelDownload();
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(AppLocalizations.of(context)!
-                                  .canceledDownload),
-                              duration: const Duration(seconds: 1),
-                            ));
-                            isDownloading.value = false;
-                            Navigator.of(context).pop();
-                          },
-                        )
-                      : ListTile(
-                          leading: const Icon(Icons.file_download_outlined),
-                          iconColor: Theme.of(context).colorScheme.primary,
-                          title: Text(
-                            AppLocalizations.of(context)!.resumeDownload,
-                          ),
-                          onTap: () {
-                            ref
-                                .read(downloadProvider(episode.id!))
-                                .resumeDownload();
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(AppLocalizations.of(context)!
-                                  .resumedDownload),
-                              duration: const Duration(seconds: 1),
-                            ));
-                            isDownloading.value = true;
-                            Navigator.of(context).pop();
-                          },
+              ? ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  iconColor: Theme.of(context).colorScheme.primary,
+                  title: Text(AppLocalizations.of(context)!.deleteDownload),
+                  onTap: () {
+                    ref.read(downloadProvider(episode.id!)).removeDownload();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          AppLocalizations.of(context)!.removedDownload,
                         ),
-        )
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
+                    isDownloaded.value = null;
+                    Navigator.of(context).pop();
+                  },
+                )
+              : isDownloading.value
+              ? ListTile(
+                  leading: const Icon(Icons.cancel_outlined),
+                  iconColor: Theme.of(context).colorScheme.primary,
+                  title: Text(AppLocalizations.of(context)!.cancelDownload),
+                  onTap: () {
+                    ref.read(downloadProvider(episode.id!)).cancelDownload();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          AppLocalizations.of(context)!.canceledDownload,
+                        ),
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
+                    isDownloading.value = false;
+                    Navigator.of(context).pop();
+                  },
+                )
+              : ListTile(
+                  leading: const Icon(Icons.file_download_outlined),
+                  iconColor: Theme.of(context).colorScheme.primary,
+                  title: Text(AppLocalizations.of(context)!.resumeDownload),
+                  onTap: () {
+                    ref.read(downloadProvider(episode.id!)).resumeDownload();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          AppLocalizations.of(context)!.resumedDownload,
+                        ),
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
+                    isDownloading.value = true;
+                    Navigator.of(context).pop();
+                  },
+                ),
+        ),
       ],
       overlay: episode.userData!.playedPercentage != null
           ? PlaybackProgressOverlay(
-              progress: (episode.userData!.playedPercentage! / 100))
+              progress: (episode.userData!.playedPercentage! / 100),
+            )
           : mark.value == true
-              ? Positioned(
-                  bottom: 5.0,
-                  right: 5.0,
-                  child: Icon(
-                    Icons.check_circle_outline_rounded,
-                    size: 20,
-                    color: Colors.white.withValues(alpha: 0.8),
-                  ),
-                )
-              : const SizedBox.shrink(),
+          ? Positioned(
+              bottom: 5.0,
+              right: 5.0,
+              child: Icon(
+                Icons.check_circle_outline_rounded,
+                size: 20,
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }

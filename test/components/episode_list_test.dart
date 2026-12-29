@@ -65,7 +65,16 @@ class _FakeApi implements ApiService {
   Map<String, String> headers = {};
 
   @override
-  String getImageUrl(String id, ImageType type) => 'http://127.0.0.1/$id';
+  String getImageUrl(
+    String id,
+    ImageType type, {
+    int? fillWidth,
+    int? fillHeight,
+    int? maxWidth,
+    int? maxHeight,
+    int? quality,
+    String? tag,
+  }) => 'http://127.0.0.1/$id';
 
   @override
   Future<List<BaseItemDto>> getEpisodes(String id) async =>

@@ -5,6 +5,7 @@ import 'package:jellyflix/components/paginated_item_carousel.dart';
 import 'package:jellyflix/components/image_banner.dart';
 import 'package:jellyflix/components/playback_progress_overlay.dart';
 import 'package:jellyflix/components/recommendation_carousels.dart';
+import 'package:jellyflix/components/top_ten_carousel.dart';
 import 'package:jellyflix/models/poster_type.dart';
 import 'package:jellyflix/models/screen_paths.dart';
 import 'package:jellyflix/models/skeleton_item.dart';
@@ -207,41 +208,7 @@ class HomeScreen extends HookConsumerWidget {
                   },
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10.0),
-              child: FutureItemCarousel(
-                onTap: (index, id) {
-                  context.pushNamed(ScreenPaths.home + ScreenPaths.detail,
-                      queryParameters: {
-                        "id": id,
-                      });
-                },
-                titleMapping: (e) => e.name!,
-                imageMapping: (e) => e.id!,
-                blurHashMapping: (e) =>
-                    e.imageBlurHashes?.primary?.values.first,
-                future: ref.read(apiProvider).getTopTenPopular(),
-                subtitleMapping: (e) => e.productionYear.toString(),
-                title: AppLocalizations.of(context)!.top10inYourLibrary,
-                overlay: (index, element) => Positioned(
-                    child: Padding(
-                  padding: const EdgeInsets.all(5.0),
-                  child: Container(
-                      height: 25,
-                      width: 60,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10.0),
-                        color: Theme.of(context)
-                            .buttonTheme
-                            .colorScheme!
-                            .onPrimary,
-                      ),
-                      child: Center(
-                          child: Text(
-                              AppLocalizations.of(context)!.top10(index + 1)))),
-                )),
-              ),
-            ),
+            const TopTenCarousel(),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10.0),
               child: PaginatedItemCarousel(
