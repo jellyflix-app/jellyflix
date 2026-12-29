@@ -26,6 +26,7 @@ class LoginQuickConnectScreen extends HookConsumerWidget {
           await ref
               .read(authProvider)
               .loginByQuickConnect(serverAddress, (c) => code.value = c, token);
+          if (context.mounted) ref.invalidate(allProfilesProvider);
         } on DioException catch (e) {
           if (!token.isCancelled && context.mounted) {
             await LoginMessages.showHttpErrorDialog(context, e);

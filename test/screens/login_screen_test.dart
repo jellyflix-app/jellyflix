@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -7,6 +9,7 @@ import 'package:jellyflix/providers/auth_provider.dart';
 import 'package:jellyflix/providers/connectivity_provider.dart';
 import 'package:jellyflix/providers/router_provider.dart';
 import 'package:jellyflix/screens/login_screen.dart';
+import 'package:jellyflix/screens/profile_selection_screen.dart';
 import 'package:jellyflix/services/auth_service.dart';
 import 'package:jellyflix/services/connectivity_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,25 +17,49 @@ import 'package:material_ui/material_ui.dart';
 const _address = 'http://typo.server';
 
 class _FakeAuthService implements AuthService {
-  _FakeAuthService(this.profiles);
+  _FakeAuthService(this.profiles, {this.signInAs, this.tokenRevoked = false});
 
   final List<User> profiles;
 
-  @override
-  Future<List<User>> getAllProfiles() async => profiles;
+  /// The profile a sign-in saves. Null makes every sign-in fail.
+  final User? signInAs;
+
+  /// Whether the server refuses the saved profile until the next sign-in.
+  final bool tokenRevoked;
+  bool _signedIn = false;
+
+  /// Takes longer than the page transition, like a real sign-in.
+  Future<User> _signIn() async {
+    final user = signInAs;
+    if (user == null) throw Exception('no such server');
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    profiles.add(user);
+    _signedIn = true;
+    return user;
+  }
 
   @override
-  Future<User> login(User user) async => throw Exception('no such server');
+  Future<List<User>> getAllProfiles() async => List.of(profiles);
+
+  @override
+  Future<User> login(User user) async => _signIn();
 
   @override
   Future<User?> loginByQuickConnect(
     String serverAddress,
     void Function(String) onCode,
     CancelToken token,
-  ) async => throw Exception('no such server');
+  ) async => _signIn();
 
   @override
-  Future<bool?> checkServerReachable({String? profileId}) async => null;
+  Future<bool?> checkServerReachable({String? profileId}) {
+    // The check after a sign-in never finishes, so /login stays visible.
+    if (_signedIn) return Completer<bool?>().future;
+    return Future.value(tokenRevoked ? true : null);
+  }
+
+  @override
+  Future<bool> checkAuthentication() async => false;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -50,10 +77,18 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     List<User> profiles = const [],
+    User? signInAs,
+    bool tokenRevoked = false,
   }) async {
     final container = ProviderContainer(
       overrides: [
-        authProvider.overrideWithValue(_FakeAuthService(profiles)),
+        authProvider.overrideWithValue(
+          _FakeAuthService(
+            List.of(profiles),
+            signInAs: signInAs,
+            tokenRevoked: tokenRevoked,
+          ),
+        ),
         connectivityProvider.overrideWithValue(_FakeConnectivityService()),
       ],
     );
@@ -128,5 +163,48 @@ void main() {
     await tapAndSettle(tester, 'QuickConnect');
     await dismissError(tester);
     expectAddressKept(tester);
+  });
+
+  final alice = User(id: 'alice', name: 'alice', serverAdress: _address);
+  final bob = User(id: 'bob', name: 'bob', serverAdress: 'http://server');
+
+  testWidgets('the first Quick Connect sign-in leads to the new profile',
+      (tester) async {
+    await open(tester, signInAs: alice);
+    await tester.enterText(find.byType(TextField), _address);
+    await tapAndSettle(tester, 'QuickConnect');
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(ProfileSelectionScreen), findsOneWidget);
+    expect(find.text('alice'), findsOneWidget);
+  });
+
+  testWidgets('a profile added with Quick Connect is listed', (tester) async {
+    await open(tester, profiles: [bob], signInAs: alice);
+    await tapAndSettle(tester, 'Add Profile');
+    await tester.enterText(find.byType(TextField), _address);
+    await tapAndSettle(tester, 'QuickConnect');
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('bob'), findsOneWidget);
+    expect(find.text('alice'), findsOneWidget);
+  });
+
+  testWidgets('a profile added with a password is listed', (tester) async {
+    // While signed out, the router sends /home back to /login.
+    await open(
+      tester,
+      profiles: [bob],
+      signInAs: alice,
+      tokenRevoked: true,
+    );
+    await tapAndSettle(tester, 'Add Profile');
+    await tester.enterText(find.byType(TextField), _address);
+    await tapAndSettle(tester, 'Password');
+    await tester.enterText(find.byType(TextField).first, 'alice');
+    await tapAndSettle(tester, 'Login');
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('bob'), findsOneWidget);
+    expect(find.text('alice'), findsOneWidget);
   });
 }
