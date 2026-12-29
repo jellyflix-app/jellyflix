@@ -1,0 +1,17 @@
+{
+  "name": "Jellyflix (analyze and test)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  // Keeps the container's package paths out of the host's .dart_tool.
+  "mounts": [
+    "source=jellyflix-dart-tool-${devcontainerId},target=${containerWorkspaceFolder}/.dart_tool,type=volume"
+  ],
+  "postCreateCommand": "sudo chown vscode:vscode .dart_tool && flutter pub get",
+  "customizations": {
+    "vscode": {
+      "extensions": ["Dart-Code.flutter"]
+    }
+  }
+}
