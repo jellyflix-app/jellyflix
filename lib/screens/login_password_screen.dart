@@ -164,6 +164,7 @@ class LoginPasswordScreen extends HookConsumerWidget {
       await ref.read(authProvider).login(user);
       loadingListenable.value = false;
       if (context.mounted) {
+        ref.invalidate(allProfilesProvider);
         context.go(ScreenPaths.home);
       }
     } on DioException catch (e) {

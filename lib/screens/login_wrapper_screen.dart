@@ -9,20 +9,17 @@ class LoginWrapperScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return FutureBuilder(
-        future: ref.read(authProvider).getAllProfiles(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            if (snapshot.data!.isEmpty) {
-              return const LoginScreen();
-            } else {
-              return const ProfileSelectionScreen();
-            }
-          } else {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-        });
+    // This screen stays alive below the sign-in screens, so it has to follow
+    // the provider to notice new profiles. The previous list is kept while
+    // reloading, which also keeps the address typed into the login screen.
+    final profiles = ref.watch(allProfilesProvider).valueOrNull;
+    if (profiles == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return profiles.isEmpty
+        ? const LoginScreen()
+        : const ProfileSelectionScreen();
   }
 }

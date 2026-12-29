@@ -151,7 +151,6 @@ class AppRouter {
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
           context: context,
           state: state,
-          maintainState: false,
           child: const LoginWrapperScreen(),
         ),
       ),
