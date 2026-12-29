@@ -48,6 +48,8 @@ class LoginScreen extends HookConsumerWidget {
                           child: TextField(
                             controller: serverAddress,
                             keyboardType: TextInputType.url,
+                            autocorrect: false,
+                            enableSuggestions: false,
                             decoration: InputDecoration(
                               border: const OutlineInputBorder(),
                               labelText:
