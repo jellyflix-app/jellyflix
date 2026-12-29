@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,7 @@ class _PlayerSreenState extends ConsumerState<PlayerScreen> {
   final GlobalKey<VideoState> key = GlobalKey<VideoState>();
   late String streamUrl;
   late final JfxLogger logger;
+  late final AppLifecycleListener lifecycleListener;
 
   @override
   void initState() {
@@ -45,6 +47,14 @@ class _PlayerSreenState extends ConsumerState<PlayerScreen> {
 
     player = playbackHelper.player;
     controller = playbackHelper.controller;
+
+    // Desktop: closing the window quits the app without leaving this screen.
+    lifecycleListener = AppLifecycleListener(onExitRequested: () async {
+      await playbackHelper
+          .completedPlayback()
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+      return AppExitResponse.exit;
+    });
 
     requestPermissions().then(
       (value) async {
@@ -104,6 +114,9 @@ class _PlayerSreenState extends ConsumerState<PlayerScreen> {
 
   @override
   void dispose() {
+    lifecycleListener.dispose();
+    // The system back gesture doesn't go through the back button.
+    playbackHelper.backButtonPressed();
     player.dispose();
     super.dispose();
   }

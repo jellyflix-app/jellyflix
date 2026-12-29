@@ -696,7 +696,8 @@ class ApiService {
     return popular;
   }
 
-  Future<void> reportStartPlayback(int positionTicks) async {
+  Future<void> reportStartPlayback(int positionTicks,
+      {bool isPaused = false}) async {
     await _jellyfinApi!.getSessionApi().reportPlaybackStart(
         headers: headers,
         playbackStartInfo: PlaybackStartInfo((b) => b
@@ -705,6 +706,7 @@ class ApiService {
           ..playbackStartTimeTicks =
               DateTime.now().millisecondsSinceEpoch * 10000
           ..positionTicks = positionTicks
+          ..isPaused = isPaused
           ..playSessionId = playbackInfo!.playSessionId
           ..audioStreamIndex =
               playbackInfo!.mediaSources!.first.defaultAudioStreamIndex
@@ -713,13 +715,16 @@ class ApiService {
   }
 
   Future<void> reportPlaybackProgress(int positionTicks,
-      {int? audioStreamIndex, int? subtitleStreamIndex}) async {
+      {required bool isPaused,
+      int? audioStreamIndex,
+      int? subtitleStreamIndex}) async {
     await _jellyfinApi!.getSessionApi().reportPlaybackProgress(
         headers: headers,
         playbackProgressInfo: PlaybackProgressInfo((b) => b
           ..itemId = playbackInfo!.mediaSources!.first.id!
           ..mediaSourceId = playbackInfo!.mediaSources!.first.id!
           ..positionTicks = positionTicks
+          ..isPaused = isPaused
           ..playSessionId = playbackInfo!.playSessionId
           ..audioStreamIndex = audioStreamIndex ??
               playbackInfo!.mediaSources!.first.defaultAudioStreamIndex
@@ -727,7 +732,7 @@ class ApiService {
               playbackInfo!.mediaSources!.first.defaultSubtitleStreamIndex));
   }
 
-  reportStopPlayback(int positionTicks,
+  Future<void> reportStopPlayback(int positionTicks,
       {String? itemId, String? playSessionId}) async {
     await _jellyfinApi!.getSessionApi().reportPlaybackStopped(
         headers: headers,

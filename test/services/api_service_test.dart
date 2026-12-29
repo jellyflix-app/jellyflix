@@ -341,13 +341,15 @@ void main() {
       );
       respond = (_) => null;
       await api.reportStartPlayback(20000000);
-      await api.reportPlaybackProgress(25000000);
+      await api.reportPlaybackProgress(25000000, isPaused: true);
       await api.reportStopPlayback(30000000);
       expect(requests.skip(1).map((request) => request.uri.path), [
         '/jellyfin/Sessions/Playing',
         '/jellyfin/Sessions/Playing/Progress',
         '/jellyfin/Sessions/Playing/Stopped',
       ]);
+      expect(requests[1].body, containsPair('IsPaused', false));
+      expect(requests[2].body, containsPair('IsPaused', true));
       expect(requests.last.body, containsPair('PlaySessionId', 'session-id'));
       expect(requests.last.body, containsPair('PositionTicks', 30000000));
     },

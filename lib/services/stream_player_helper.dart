@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:jellyflix/services/api_service.dart';
+import 'package:jellyflix/services/playback_reporter.dart';
 import 'package:jellyflix/services/player_helper.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:tentacle/tentacle.dart';
@@ -8,7 +9,15 @@ import 'package:tentacle/tentacle.dart';
 class StreamPlayerHelper extends PlayerHelper {
   late final ApiService _apiService;
   late int bitrate;
-  Timer? playbackTimer;
+  late final PlaybackReporter _reporter = PlaybackReporter(
+    apiService: _apiService,
+    logger: logger,
+    playing: player.stream.playing,
+    playerState: () => player.state,
+    playbackInfo: () => playbackInfo,
+    audioStreamIndex: () => audioStream.index,
+    subtitleStreamIndex: () => subtitle.index,
+  );
 
   StreamPlayerHelper(
       {required playbackInfo,
@@ -194,28 +203,15 @@ class StreamPlayerHelper extends PlayerHelper {
       }
     });
 
-    _apiService.reportStartPlayback(startTimeTicks);
-
-    playbackTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
-      await _apiService.reportPlaybackProgress(
-        player.state.position.inMilliseconds * 10000,
-        audioStreamIndex: audioStream.index,
-        subtitleStreamIndex: subtitle.index,
-      );
-    });
+    _reporter.start(startTimeTicks);
   }
 
   @override
-  Future<void> completedPlayback() async {
-    playbackTimer?.cancel();
-    await _apiService
-        .reportStopPlayback(player.state.position.inMilliseconds * 10000);
-  }
+  Future<void> completedPlayback() => _reporter.stop();
 
   @override
   Future<void> backButtonPressed() async {
-    playbackTimer?.cancel();
-    _apiService
-        .reportStopPlayback(player.state.position.inMilliseconds * 10000);
+    // Don't keep the user waiting for the server.
+    unawaited(_reporter.stop());
   }
 }
