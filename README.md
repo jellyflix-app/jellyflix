@@ -60,7 +60,7 @@ You might be prompted to choose a password for the keyring. This is a system dia
 
 ### Web
 
-[![](https://img.shields.io/badge/Web-000000?style=for-the-badge&logo=web&logoColor=white)](https://jellyflix.kiejon.com)
+[![](https://img.shields.io/badge/Web-000000?style=for-the-badge&logo=web&logoColor=white)](http://demo.jellyflix.kiejon.eu)
 
 The web version is only intended for demo usage and doesn't support all the features. E.g. playback is not supported.
 
