@@ -8,7 +8,7 @@ import 'package:jellyflix/models/screen_paths.dart';
 import 'package:jellyflix/providers/api_provider.dart';
 import 'package:async/async.dart';
 import 'package:jellyflix/providers/player_helper_provider.dart';
-import 'package:jellyflix/components/web_demo_dialog.dart';
+import 'package:jellyflix/components/web_demo_playback_dialog.dart';
 
 import 'package:tentacle/tentacle.dart';
 

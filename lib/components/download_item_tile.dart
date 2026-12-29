@@ -11,7 +11,7 @@ import 'package:jellyflix/models/screen_paths.dart';
 import 'package:jellyflix/providers/download_provider.dart';
 import 'package:jellyflix/providers/player_helper_provider.dart';
 import 'package:jellyflix/services/player_helper.dart';
-import 'package:jellyflix/components/web_demo_dialog.dart';
+import 'package:jellyflix/components/web_demo_playback_dialog.dart';
 import 'package:tentacle/tentacle.dart';
 import 'package:universal_io/io.dart';
 

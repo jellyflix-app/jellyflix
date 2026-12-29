@@ -20,7 +20,7 @@ import 'package:jellyflix/screens/login_wrapper_screen.dart';
 import 'package:jellyflix/screens/profile_screen.dart';
 import 'package:jellyflix/screens/search_screen.dart';
 import 'package:jellyflix/screens/player_screen.dart';
-import 'package:jellyflix/components/web_demo_dialog.dart';
+import 'package:jellyflix/screens/player_route_fallback.dart';
 import 'package:jellyflix/services/player_helper.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();

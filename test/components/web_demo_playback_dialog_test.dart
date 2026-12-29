@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:jellyflix/components/web_demo_dialog.dart';
+import 'package:jellyflix/components/web_demo_playback_dialog.dart';
+import 'package:jellyflix/screens/player_route_fallback.dart';
 import 'package:jellyflix/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 

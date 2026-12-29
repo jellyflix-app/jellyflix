@@ -22,7 +22,7 @@ import 'package:jellyflix/components/description_text.dart';
 import 'package:jellyflix/components/episode_list.dart';
 import 'package:jellyflix/components/item_information_details.dart';
 import 'package:jellyflix/components/future_item_carousel.dart';
-import 'package:jellyflix/components/web_demo_dialog.dart';
+import 'package:jellyflix/components/web_demo_playback_dialog.dart';
 
 class DetailScreen extends HookConsumerWidget {
   final String itemId;
