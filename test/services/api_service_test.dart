@@ -264,6 +264,57 @@ void main() {
     },
   );
 
+  test('downloads request the selected tracks, also when a transcode has to be '
+      'forced', () async {
+    respond = (request) {
+      final forced = request.body['EnableDirectPlay'] == false;
+      return {
+        'PlaySessionId': 'session-id',
+        'MediaSources': [
+          {
+            'Id': 'source-id',
+            'SupportsDirectStream': false,
+            'SupportsTranscoding': true,
+            if (forced)
+              'TranscodingUrl': '/videos/item-id/stream.mkv?AudioStreamIndex=2',
+          },
+        ],
+      };
+    };
+    final info = await api.getPlaybackInfo(
+      itemId: 'item-id',
+      audioStreamIndex: 2,
+      subtitleStreamIndex: 4,
+      maxStreamingBitrate: 8000000,
+      forDownload: true,
+    );
+    expect(info.mediaSources!.single.transcodingUrl, isNotNull);
+    expect(requests, hasLength(2));
+    for (final request in requests) {
+      expect(request.body['AudioStreamIndex'], 2);
+      expect(request.body['SubtitleStreamIndex'], 4);
+    }
+  });
+
+  test('embedded text subtitles are converted with an ffmpeg encoder', () async {
+    respond = (_) => playback;
+    await api.getPlaybackInfo(itemId: 'item-id', forDownload: true);
+    final profiles =
+        requests.single.body['DeviceProfile']['SubtitleProfiles'] as List;
+    // Jellyfin uses the format of an embed profile as the ffmpeg encoder name.
+    // There is no "vtt" encoder, so ffmpeg would fail.
+    final embedded = profiles
+        .where((profile) => profile['Method'] == 'Embed')
+        .map((profile) => profile['Format']);
+    expect(embedded.first, 'webvtt');
+    expect(embedded, isNot(contains('vtt')));
+    // The external format is the file extension of the subtitle URL.
+    final external = profiles
+        .where((profile) => profile['Method'] == 'External')
+        .map((profile) => profile['Format']);
+    expect(external, contains('vtt'));
+  });
+
   test(
     'playback profiles and progress reports retain their JSON contracts',
     () async {

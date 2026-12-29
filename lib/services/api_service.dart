@@ -504,8 +504,10 @@ class ApiService {
 
     deviceProfile.containerProfiles = ListBuilder<ContainerProfile>([]);
     deviceProfile.subtitleProfiles = ListBuilder<SubtitleProfile>([
+      // Jellyfin passes the format of an embed profile to ffmpeg as the encoder
+      // name, which is "webvtt". "vtt" doesn't exist there.
       SubtitleProfile((b) => b
-        ..format = "vtt"
+        ..format = "webvtt"
         ..method = SubtitleDeliveryMethod.embed),
       SubtitleProfile((b) => b
         ..format = "vtt"
