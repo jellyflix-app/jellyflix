@@ -14,6 +14,7 @@ import 'package:tentacle/tentacle.dart';
 import 'package:jellyflix/providers/connectivity_provider.dart';
 import 'package:jellyflix/providers/database_provider.dart';
 import 'package:jellyflix/providers/download_provider.dart';
+import 'package:jellyflix/components/web_demo_dialog.dart';
 import 'package:universal_io/io.dart';
 
 class EpisodeListTile extends HookConsumerWidget {
@@ -58,6 +59,9 @@ class EpisodeListTile extends HookConsumerWidget {
           type: ImageType.primary,
           blurHash: episode.imageBlurHashes?.primary?[episode.id!]),
       onTap: () async {
+        // Web demo has no working player: show the dialog instead of
+        // reading the helper provider (which creates a Player).
+        if (await showWebDemoPlaybackDialogIfWeb(context)) return;
         var playbackInfo =
             await ref.read(streamPlayerHelperProvider(episode.id!).future);
         if (context.mounted) {

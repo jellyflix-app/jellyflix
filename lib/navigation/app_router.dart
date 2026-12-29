@@ -20,6 +20,7 @@ import 'package:jellyflix/screens/login_wrapper_screen.dart';
 import 'package:jellyflix/screens/profile_screen.dart';
 import 'package:jellyflix/screens/search_screen.dart';
 import 'package:jellyflix/screens/player_screen.dart';
+import 'package:jellyflix/components/web_demo_dialog.dart';
 import 'package:jellyflix/services/player_helper.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -269,11 +270,17 @@ class AppRouter {
         pageBuilder: (context, state) => buildPageWithDefaultTransition(
           context: context,
           state: state,
-          child: PlayerScreen(
-              startTimeTicks:
-                  int.parse(state.uri.queryParameters['startTimeTicks'] ?? "0"),
-              playerHelper: state.extra as PlayerHelper,
-              title: state.uri.queryParameters['title'] ?? ""),
+          // A direct player URL has no `extra`; never cast a null
+          // `state.extra` to PlayerHelper (crashes, and on web the
+          // fallback shows the demo dialog instead of the player).
+          child: state.extra is PlayerHelper
+              ? PlayerScreen(
+                  startTimeTicks: int.parse(
+                      state.uri.queryParameters['startTimeTicks'] ?? "0"),
+                  playerHelper: state.extra as PlayerHelper,
+                  title: state.uri.queryParameters['title'] ?? "",
+                )
+              : const PlayerRouteFallback(),
         ),
       ),
     ];

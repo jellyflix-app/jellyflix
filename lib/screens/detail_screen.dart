@@ -22,6 +22,7 @@ import 'package:jellyflix/components/description_text.dart';
 import 'package:jellyflix/components/episode_list.dart';
 import 'package:jellyflix/components/item_information_details.dart';
 import 'package:jellyflix/components/future_item_carousel.dart';
+import 'package:jellyflix/components/web_demo_dialog.dart';
 
 class DetailScreen extends HookConsumerWidget {
   final String itemId;
@@ -403,6 +404,9 @@ class DetailScreen extends HookConsumerWidget {
 
   Future<void> goToPlayerScreen(WidgetRef ref, String itemId,
       int playbackStartTicks, BuildContext context, String title) async {
+    // Web demo has no working player: show the dialog instead of
+    // reading the helper provider (which creates a Player).
+    if (await showWebDemoPlaybackDialogIfWeb(context)) return;
     var playerHelper =
         await ref.read(streamPlayerHelperProvider(itemId).future);
     if (context.mounted) {

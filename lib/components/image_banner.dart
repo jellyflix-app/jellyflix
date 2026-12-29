@@ -8,6 +8,7 @@ import 'package:jellyflix/models/screen_paths.dart';
 import 'package:jellyflix/providers/api_provider.dart';
 import 'package:async/async.dart';
 import 'package:jellyflix/providers/player_helper_provider.dart';
+import 'package:jellyflix/components/web_demo_dialog.dart';
 
 import 'package:tentacle/tentacle.dart';
 
@@ -217,6 +218,9 @@ class ImageBannerState extends ConsumerState<ImageBanner> {
 
   onPressedPlay(WidgetRef ref, BuildContext context) {
     return (item) async {
+      // Web demo has no working player: show the dialog before any
+      // API or helper-provider work (which creates a Player).
+      if (await showWebDemoPlaybackDialogIfWeb(context)) return;
       setState(() {
         playButtonPressed = true;
       });
