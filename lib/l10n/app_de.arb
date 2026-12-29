@@ -203,5 +203,11 @@
     "mpvConfigResetDescription": "Dies wird die Standard-MPV-Konfigurationseinstellungen wiederherstellen.",
     "goBack": "Zurück",
     "serverUnreachable": "Server nicht erreichbar",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "webDemoPlaybackTitle": "Web-Demo",
+    "webDemoPlaybackMessage": "Wiedergabe ist in der Web-Demo nicht verfügbar. Bitte lade die App herunter, um Jellyflix zu schauen.",
+    "webDemoDownloadApp": "App herunterladen",
+    "close": "Schließen",
+    "couldNotOpenDownloadPage": "Downloadseite konnte nicht geöffnet werden",
+    "playerLinkExpired": "Dieser Wiedergabelink ist nicht mehr gültig. Bitte zurückgehen und erneut versuchen."
 }
