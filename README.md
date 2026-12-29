@@ -116,7 +116,12 @@ npx @devcontainers/cli up --workspace-folder .
 npx @devcontainers/cli exec --workspace-folder . bash -c "flutter analyze && flutter test"
 ```
 
-The container rewrites generated files in your checkout with its own paths, so run `flutter pub get` on the host again before building there.
+The container rewrites generated files in your checkout with its own paths. Before building on the host again, delete the generated Xcode settings, which `flutter pub get` does not replace while they are newer than your Flutter SDK, and fetch the packages again:
+
+```bash
+rm -f ios/Flutter/Generated.xcconfig macos/Flutter/ephemeral/Flutter-Generated.xcconfig
+flutter pub get
+```
 
 ## Linux
 
