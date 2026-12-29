@@ -1,50 +1,67 @@
 name: Deploy
+run-name: Release ${{ github.ref_name }}
+
+# vX.Y.Z prepares a release, vX.Y.Z-<suffix> (e.g. v1.5.0-preview.1) ships a preview.
 on:
   push:
-    branches:
-      - stable
-      - preview
-    paths-ignore:
-      - "README.md"
-      - "LICENSE"
-      - "CONTRIBUTING.md"
-      - "CODE_OF_CONDUCT.md"
+    tags: ["v*"]
+
+# Never cancel a running store upload. GitHub keeps only one pending run, so push release tags one at a time.
+concurrency:
+  group: jellyflix-release
+  cancel-in-progress: false
 
 jobs:
   version:
-    name: Create version number
+    name: Validate release tag
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      build_name: ${{ steps.tag.outputs.build_name }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
     steps:
       - name: Check out Git repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Fetch all history for all tags and branches
+      - name: Require a commit from main
+        run: git merge-base --is-ancestor HEAD origin/main
+
+      - name: Parse version tag
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          git config remote.origin.url https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
-          git fetch --prune --depth=10000
+          if [[ ! "$RELEASE_TAG" =~ ^v((0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2})(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Expected vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-PRERELEASE"
+            exit 1
+          fi
+          {
+            echo "version=${RELEASE_TAG#v}"
+            # Apple only accepts numeric versions; Flutter would turn 1.5.0-preview1 into 1.5.01.
+            echo "build_name=${BASH_REMATCH[1]}"
+            if [[ -n "${BASH_REMATCH[5]}" ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Install GitVersion
-        uses: gittools/actions/gitversion/setup@v3
-        with:
-          versionSpec: "6.0.x"
+      # The checkout replaces the annotated tag with a lightweight one, which drops its message.
+      - name: Create release notes
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          git fetch --force origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          python3 .github/scripts/release_notes.py "$RELEASE_TAG" --out release-notes
+          cat release-notes/release.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Use GitVersion
-        id: gitversion
-        uses: gittools/actions/gitversion/execute@v1
-
-      - name: Create version.txt with nuGetVersion
-        run: echo ${{ steps.gitversion.outputs.MajorMinorPatch  }}${{ steps.gitversion.outputs.PreReleaseLabelWithDash }}${{ steps.gitversion.outputs.WeightedPreReleaseNumber }} > version.txt
-
-      - name: Upload version.txt
+      - name: Upload release notes
         uses: actions/upload-artifact@v4
         with:
-          name: gitversion
-          path: version.txt
+          name: release-notes
+          path: release-notes
 
   build_web:
     name: Create Web Build
+    needs: [version]
     runs-on: ubuntu-latest
     steps:
       - name: Check out Git repository
@@ -101,22 +118,8 @@ jobs:
       - name: Clone Repo
         uses: actions/checkout@v4
 
-      - name: Get version.txt
-        uses: actions/download-artifact@v4
-        with:
-          name: gitversion
-
-      - name: Create new file without newline char from version.txt
-        run: tr -d '\n' < version.txt > version1.txt
-
-      - name: Read version
-        id: version
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: version1.txt
-
       - name: Update version in YAML
-        run: sed -i 's/00.00.00+0/${{ steps.version.outputs.content }}+${{ github.run_number }}/g' pubspec.yaml
+        run: sed -i 's/00.00.00+0/${{ needs.version.outputs.version }}+${{ github.run_number }}/g' pubspec.yaml
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -191,29 +194,8 @@ jobs:
           bundler-cache: true
           working-directory: "ios"
 
-      - name: Get version.txt
-        uses: actions/download-artifact@v4
-        with:
-          name: gitversion
-
-      - name: Create new file without newline char from version.txt
-        run: tr -d '\n' < version.txt > version1.txt
-
-      - name: Read version
-        id: version
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: version1.txt
-
       - name: Update version in YAML
-        run: sed -i '' 's/00.00.00+0/${{ steps.version.outputs.content }}+${{ github.run_number }}/g' pubspec.yaml
-
-      - name: Create release notes
-        uses: johnyherangi/create-release-notes@v1
-        if: ${{ github.ref == 'refs/heads/stable' }}
-        id: create-release-notes
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: sed -i '' 's/00.00.00+0/${{ needs.version.outputs.build_name }}+${{ github.run_number }}/g' pubspec.yaml
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -247,7 +229,13 @@ jobs:
         working-directory: ios
         run: echo ${{ secrets.APPSTORE_CONNECT_API_KEY }} | base64 --decode > AuthKey_${{ secrets.APPSTORE_CONNECT_KEY_ID }}.p8
 
-      - name: Add Credentials / Keys, Build and Upload to TestFlight
+      - name: Get release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/release-notes
+
+      - name: Add Credentials / Keys, Build and Upload to App Store Connect
         working-directory: ios
         env:
           TEAM_ID: ${{ secrets.TEAM_ID }}
@@ -259,9 +247,12 @@ jobs:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APPSTORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_FILE_PATH: "./AuthKey_${{ secrets.APPSTORE_CONNECT_KEY_ID }}.p8"
 
-          RELEASE_NOTES: ${{ steps.create-release-notes.outputs.release-notes }}
+          # A release also prepares the App Store version, a preview only goes to TestFlight.
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
 
         run: |
+          export RELEASE_NOTES="$(cat "$RUNNER_TEMP/release-notes/apple.txt")"
+
           sed -i "" "s/TEAM_ID/$TEAM_ID/g" ./Runner/ExportOptions.plist
           sed -i "" "s/SENSITIVE_REPLACE_ME/$TEAM_ID/g" ./Runner.xcodeproj/project.pbxproj
 
@@ -305,22 +296,8 @@ jobs:
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           cp $PP_PATH ~/Library/MobileDevice/Provisioning\ Profiles
 
-      - name: Get version.txt
-        uses: actions/download-artifact@v4
-        with:
-          name: gitversion
-
-      - name: Create new file without newline char from version.txt
-        run: tr -d '\n' < version.txt > version1.txt
-
-      - name: Read version
-        id: version
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: version1.txt
-
       - name: Update version in YAML
-        run: sed -i '' 's/00.00.00+0/${{ steps.version.outputs.content }}+${{ github.run_number }}/g' pubspec.yaml
+        run: sed -i '' 's/00.00.00+0/${{ needs.version.outputs.build_name }}+${{ github.run_number }}/g' pubspec.yaml
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -404,19 +381,8 @@ jobs:
       - name: Clone Repo
         uses: actions/checkout@v4
 
-      - name: Get version.txt
-        uses: actions/download-artifact@v4
-        with:
-          name: gitversion
-      - name: Create new file without newline char from version.txt
-        run: tr -d '\n' < version.txt > version1.txt
-      - name: Read version
-        id: version
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: version1.txt
       - name: Update version in YAML
-        run: sed -i 's/00.00.00+0/${{ steps.version.outputs.content }}+${{ github.run_number }}/g' pubspec.yaml
+        run: sed -i 's/00.00.00+0/${{ needs.version.outputs.version }}+${{ github.run_number }}/g' pubspec.yaml
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -464,23 +430,8 @@ jobs:
       - name: Git:Enable long paths
         run: git config --system core.longpaths true
 
-      - name: Get version.txt
-        uses: actions/download-artifact@v4
-        with:
-          name: gitversion
-
-      - name: Create new file without newline char from version.txt
-        run: (Get-Content version.txt) -join '' | Set-Content version1.txt
-        shell: pwsh
-
-      - name: Read version
-        id: version
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: version1.txt
-
       - name: Update version in YAML
-        run: (Get-Content pubspec.yaml) -replace '00.00.00+0', "${{ steps.version.outputs.content }}+${{ github.run_number }}" | Set-Content pubspec.yaml
+        run: (Get-Content pubspec.yaml) -replace '00\.00\.00\+0', "${{ needs.version.outputs.version }}+${{ github.run_number }}" | Set-Content pubspec.yaml
         shell: pwsh
 
       - name: Setup Java
@@ -522,25 +473,11 @@ jobs:
 
   create_release:
     name: Create Release
-    needs: [build_android, build_linux_24_04, build_windows, build_macos]
+    needs: [version, build_android, build_linux_24_04, build_windows, build_macos]
     runs-on: ubuntu-latest
     steps:
       - name: Clone Repo
         uses: actions/checkout@v4
-
-      - name: Get version.txt
-        uses: actions/download-artifact@v4
-        with:
-          name: gitversion
-
-      - name: Create new file without newline char from version.txt
-        run: tr -d '\n' < version.txt > version1.txt
-
-      - name: Read version
-        id: version
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: version1.txt
 
       - name: Download Artifacts APK
         uses: actions/download-artifact@v4
@@ -566,12 +503,11 @@ jobs:
           name: jellyflix-macos
           path: jellyflix-macos
 
-      - name: Create release notes
-        uses: johnyherangi/create-release-notes@v1
-        if: ${{ github.ref == 'refs/heads/stable' }}
-        id: create-release-notes
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Get release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes
 
       - name: Create Release
         id: create_release
@@ -579,14 +515,13 @@ jobs:
         with:
           artifacts: "jellyflix-apk/*.apk,jellyflix-linux-24_04/*,jellyflix-windows/*,jellyflix-macos/*"
           token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ steps.version.outputs.content }}
-          commit: ${{ github.sha }}
-          body: ${{ steps.create-release-notes.outputs.release-notes }}
-          prerelease: ${{ github.ref == 'refs/heads/preview' }}
+          tag: ${{ github.ref_name }}
+          bodyFile: release-notes/release.md
+          prerelease: ${{ needs.version.outputs.prerelease }}
 
   release-play-store:
     name: Release app to play store
-    needs: [build_android]
+    needs: [version, build_android]
     runs-on: ubuntu-latest
     steps:
       - name: Check out Git repository
@@ -597,23 +532,32 @@ jobs:
         with:
           name: jellyflix-appbundle
 
+      - name: Get release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes
+
       # The version code is the run number: a rerun reuses it, so a rejected upload needs a new run.
       - name: Release app to open testing track
-        if: ${{ github.ref == 'refs/heads/preview' }}
+        if: ${{ needs.version.outputs.prerelease == 'true' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
           packageName: ${{ secrets.ANDROID_PACKAGE_NAME }}
           releaseFiles: app-release.aab
+          whatsNewDirectory: release-notes/whatsnew
           track: beta
-          status: draft
+          # "completed" sends the preview to Google's review and rolls it out to open testing.
+          status: completed
 
       - name: Release app to production track
-        if: ${{ github.ref == 'refs/heads/stable' }}
+        if: ${{ needs.version.outputs.prerelease == 'false' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
           packageName: ${{ secrets.ANDROID_PACKAGE_NAME }}
           releaseFiles: app-release.aab
+          whatsNewDirectory: release-notes/whatsnew
           track: production
           status: draft

@@ -15,6 +15,22 @@
 
 default_platform(:ios)
 
+# App Store versions in these states can still be changed.
+EDITABLE_STATES = %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED METADATA_REJECTED INVALID_BINARY].freeze
+PUBLISHED_STATES = %w[READY_FOR_DISTRIBUTION REPLACED_WITH_NEW_VERSION].freeze
+
+def app_store_app
+  Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)) ||
+    UI.user_error!("Could not find the app in App Store Connect")
+end
+
+# A version that is in review or waiting for its release can't be replaced.
+def ensure_no_pending_app_store_version(app)
+  versions = app.get_app_store_versions(filter: { platform: Spaceship::ConnectAPI::Platform::IOS })
+  pending = versions.find { |version| !(EDITABLE_STATES + PUBLISHED_STATES).include?(version.app_version_state) }
+  UI.user_error!("App Store version #{pending.version_string} is #{pending.app_version_state}, resolve it first") if pending
+end
+
 platform :ios do
 
   desc "Setup Keychain & Import Provisioning Profiles"
@@ -44,12 +60,10 @@ platform :ios do
     end
   end
 
-  desc "Push a new beta build to TestFlight"
+  desc "Push a new build to TestFlight, and prepare the App Store version unless it's a preview"
   lane :beta do
-    
+    prerelease = ENV.fetch("PRERELEASE") == "true"
 
-    build_app(workspace: "Runner.xcworkspace", scheme: "Runner")
-    
     app_store_connect_api_key(
       key_id: ENV['APP_STORE_CONNECT_KEY_ID'],
       issuer_id: ENV['APP_STORE_CONNECT_ISSUER_ID'],
@@ -58,11 +72,52 @@ platform :ios do
       in_house: false # optional but may be required if using match/sigh
     )
 
+    # Fail before the long build, not after it.
+    ensure_no_pending_app_store_version(app_store_app) unless prerelease
+
+    build_app(workspace: "Runner.xcworkspace", scheme: "Runner")
+
     upload_to_testflight(
       groups: "Github Test",
       distribute_external: true,
       notify_external_testers: true,
       changelog: ENV['RELEASE_NOTES']
     )
+
+    prepare_app_store_version unless prerelease
+  end
+
+  desc "Fill in the App Store version with the uploaded build and the release notes, without submitting it"
+  private_lane :prepare_app_store_version do
+    ipa = lane_context[SharedValues::IPA_OUTPUT_PATH]
+    version_number = FastlaneCore::IpaFileAnalyser.fetch_app_version(ipa)
+    build_number = FastlaneCore::IpaFileAnalyser.fetch_app_build(ipa)
+    ios = Spaceship::ConnectAPI::Platform::IOS
+
+    app = app_store_app
+    build = Spaceship::ConnectAPI::Build.all(
+      app_id: app.id, version: version_number, build_number: build_number, platform: ios
+    ).first
+    UI.user_error!("Could not find build #{version_number} (#{build_number}) in App Store Connect") unless build
+
+    # Creates the version, or renames a draft that was never submitted.
+    ensure_no_pending_app_store_version(app)
+    app.ensure_version!(version_number, platform: ios)
+    version = nil
+    10.times do
+      version = app.get_edit_app_store_version(platform: ios)
+      break if version&.version_string == version_number
+      sleep(10)
+    end
+    UI.user_error!("Could not find App Store version #{version_number}") unless version&.version_string == version_number
+
+    version.update(attributes: { releaseType: "MANUAL" })
+    version.select_build(build_id: build.id)
+    # Apple requires the notes in every language of the listing.
+    version.get_app_store_version_localizations.each do |localization|
+      localization.update(attributes: { whatsNew: ENV.fetch("RELEASE_NOTES") })
+    end
+
+    UI.success("Prepared App Store version #{version_number} (#{build_number}), submit it for review in App Store Connect")
   end
 end
