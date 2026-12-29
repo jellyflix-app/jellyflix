@@ -108,7 +108,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./
-          cname: jellyflix.kiejon.com
+          cname: demo.jellyflix.kiejon.eu
 
   build_android:
     name: Build Android
