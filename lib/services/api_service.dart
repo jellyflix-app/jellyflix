@@ -942,9 +942,6 @@ class ApiService {
                 userId: _user!.id!,
                 headers: headers,
               );
-      print(response.data);
-      print("bla");
-      print(response.data?.customPrefs);
 
       final value =
           response.data?.customPrefs?['useEpisodeImagesInNextUpAndResume'];

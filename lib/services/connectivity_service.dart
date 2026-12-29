@@ -9,7 +9,7 @@ class ConnectivityService {
   bool isConnected = true;
   final JfxLogger _logger;
 
-  ConnectivityService({required JfxLogger logger}) : _logger = logger {
+  ConnectivityService({required this._logger}) {
     Connectivity().onConnectivityChanged.listen(_updateConnectionStatus);
   }
 

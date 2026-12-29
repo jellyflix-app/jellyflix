@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyflix/models/user.dart';
 import 'package:jellyflix/services/api_service.dart';
@@ -12,6 +11,7 @@ import 'package:jellyflix/services/device_info_service.dart';
 import 'package:jellyflix/services/jfx_logger.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../support/fake_device_info_service.dart';
 import '../support/memory_database.dart';
 
 class _NetworkTestBinding extends AutomatedTestWidgetsFlutterBinding {
@@ -127,7 +127,6 @@ class _FakeServer {
 
 void main() {
   _NetworkTestBinding();
-  const deviceChannel = MethodChannel('dev.fluttercommunity.plus/device_info');
   late _FakeServer server;
   late MemoryDatabase db;
   late ApiService api;
@@ -171,39 +170,18 @@ void main() {
       buildNumber: '4',
       buildSignature: '',
     );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      deviceChannel,
-      (_) async => {
-        'computerName': 'test',
-        'hostName': 'test',
-        'arch': 'arm64',
-        'model': 'test-device',
-        'kernelVersion': 'test',
-        'osRelease': 'test',
-        'majorVersion': 15,
-        'minorVersion': 0,
-        'patchVersion': 0,
-        'activeCPUs': 1,
-        'memorySize': 1024,
-        'cpuFrequency': 1000,
-        'systemGUID': 'test-device-id',
-      },
-    );
     server =
         _FakeServer(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
     db = MemoryDatabase();
     DeviceInfoService.resetCache();
     api = ApiService(
       logger: _QuietLogger(),
-      deviceInfoService: DeviceInfoService(settings: MemoryDatabase()),
+      deviceInfoService: FakeDeviceInfoService(),
     );
   });
 
   tearDown(() async {
     await server.close();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(deviceChannel, null);
   });
 
   group('rejected token', () {

@@ -22,12 +22,9 @@ class AuthService {
   User? get currentProfile => _apiService.currentUser;
 
   AuthService(
-      {required ApiService apiService,
-      required DatabaseService databaseService,
-      required JfxLogger logger})
-      : _apiService = apiService,
-        _databaseService = databaseService,
-        _logger = logger {
+      {required this._apiService,
+      required this._databaseService,
+      required this._logger}) {
     _authStateStream.add(false);
     checkAuthentication().then((value) {
       _authStateStream.add(value);

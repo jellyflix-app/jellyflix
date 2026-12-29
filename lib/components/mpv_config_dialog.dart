@@ -6,8 +6,8 @@ import 'package:jellyflix/l10n/generated/app_localizations.dart';
 class MpvConfigDialog extends HookConsumerWidget {
   const MpvConfigDialog({
     super.key,
-    required String mpvConfig,
-  }) : _mpvConfig = mpvConfig;
+    required this._mpvConfig,
+  });
 
   final String _mpvConfig;
 
