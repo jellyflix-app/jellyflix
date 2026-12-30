@@ -213,5 +213,11 @@
         }
     },
     "serverUnreachable": "无法访问服务器",
-    "retry": "重试"
+    "retry": "重试",
+    "webDemoPlaybackTitle": "网络演示",
+    "webDemoPlaybackMessage": "网络演示中无法播放。请下载应用观看 Jellyflix。",
+    "webDemoDownloadApp": "下载应用",
+    "close": "关闭",
+    "couldNotOpenDownloadPage": "无法打开下载页面",
+    "playerLinkExpired": "此播放链接不再有效。请返回并重试。"
 }
