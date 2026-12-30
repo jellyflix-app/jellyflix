@@ -212,5 +212,11 @@
         }
     },
     "serverUnreachable": "Server kan inte nås",
-    "retry": "Försök igen"
+    "retry": "Försök igen",
+    "webDemoPlaybackTitle": "Webb demo",
+    "webDemoPlaybackMessage": "Uppspelning är inte tillgänglig i webbdemon. Ladda ner appen för att titta på Jellyflix.",
+    "webDemoDownloadApp": "Ladda ner appen",
+    "close": "Stäng",
+    "couldNotOpenDownloadPage": "Kunde inte öppna nedladdningssidan",
+    "playerLinkExpired": "Den här uppspelningslänken är inte längre giltig. Gå tillbaka och försök igen."
 }
