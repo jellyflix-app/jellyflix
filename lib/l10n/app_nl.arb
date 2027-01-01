@@ -197,5 +197,26 @@
     "mpvConfigTitle": "Mpv-instellingen",
     "mpvConfigResetConfirm": "Weet je zeker dat je de standaardinstellingen wilt terugzetten?",
     "mpvConfigResetDescription": "Alle standaard mpv-instellingen zullen worden gebruikt.",
-    "goBack": "Ga terug"
+    "goBack": "Ga terug",
+    "downloadInProgress": "Bezig met downloaden…",
+    "downloadFailed": "Downloaden mislukt",
+    "notEnoughStorage": "Onvoldoende opslagruimte: {required} GB benodigd, {available} GB vrij",
+    "@notEnoughStorage": {
+        "placeholders": {
+            "required": {
+                "type": "String"
+            },
+            "available": {
+                "type": "String"
+            }
+        }
+    },
+    "serverUnreachable": "Er kan geen verbinding worden gemaakt met de server",
+    "retry": "Opnieuw proberen",
+    "webDemoPlaybackTitle": "Online-demo",
+    "webDemoPlaybackMessage": "Afspelen is niet mogelijk in de online-demo; download hiervoor de app.",
+    "webDemoDownloadApp": "App downloaden",
+    "close": "Sluiten",
+    "couldNotOpenDownloadPage": "De downloadpagina kan niet worden geopend",
+    "playerLinkExpired": "De afspeellink is ongeldig. Ga terug en probeer het opnieuw."
 }
